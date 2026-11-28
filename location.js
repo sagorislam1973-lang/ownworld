@@ -7,7 +7,7 @@
    • নিজের লোকেশন শেয়ার করতে নিজের 📡 চালু করতে হয়। বন্ধ করলে পুরোনো লোকেশন মুছে যায়। চালু থাকলে বাঁ কোণে লাল স্পন্দিত বিন্দু।
    • শেয়ার না করলেও হোম খোলা থাকা পর্যন্ত নিজের GPS শুধু নিজের স্ক্রিনে ব্যবহার হয়, কিছু পাঠানো হয় না।
    ডেটা: loc/sagor, loc/shima = { sharing, lat, lng, st, hb, t, pl, tg, mv }  (একটাই ডকুমেন্ট, overwrite, ইতিহাস নেই)
-         meta/places = { p: { id: { n, e, lat, lng, by } } }  (সেভ করা জায়গা, সর্বোচ্চ ১৫টা)
+         meta/places = { p: { id: { n, e, lat, lng, by } } }  (সেভ করা জায়গা, সর্বোচ্চ ৩০টা)
    এলাকার নাম: Nominatim (OpenStreetMap-এর ফ্রি সার্ভিস), শুধু শেয়ার চালু থাকলে নিজের ফোন থেকে ১৫ সেকেন্ডে সর্বোচ্চ একবার।
    সীমা: শেয়ার করা ফোনের অ্যাপ খোলা ও স্ক্রিন চালু থাকলে লাইভ। ব্যাকগ্রাউন্ডে গেলে ব্রাউজার GPS থামায়, তখন অন্যজন Last Known দেখে।
    দিক = উত্তরের সাপেক্ষে। হাঁটা/দৌড় শুধু গতি দেখে আন্দাজ। */
@@ -53,11 +53,11 @@
   dcache[key]=res;return res}
  function places(){return Object.keys(Pl).map(function(k){var o=Pl[k];o.id=k;return o})}
  function nearPlace(pos){
-  var best=null,bd=NEAR;places().forEach(function(o){var d=km(pos.lat,pos.lng,o.lat,o.lng);if(d<bd){bd=d;best=o}});return best}
+  var best=null,bd=1e9;places().forEach(function(o){var d=km(pos.lat,pos.lng,o.lat,o.lng);if(d<(o.r||150)/1000&&d<bd){bd=d;best=o}});return best}
 
  /* ---------- স্টাইল ---------- */
  var st=document.createElement("style");
- st.textContent="#loccard{padding:0;overflow:hidden;position:relative;height:420px;margin-bottom:16px;background:radial-gradient(circle at 25% 80%,rgba(255,200,120,.22),transparent 45%),linear-gradient(160deg,var(--glass),var(--bg2))}"+
+ st.textContent="#loccard{padding:0;overflow:hidden;position:relative;height:420px;margin-bottom:16px;touch-action:pan-y;background:radial-gradient(circle at 25% 80%,rgba(255,200,120,.22),transparent 45%),linear-gradient(160deg,var(--glass),var(--bg2))}"+
   "#lbox{position:absolute;inset:0;background-image:radial-gradient(var(--line) 1.1px,transparent 1.2px);background-size:20px 20px}"+
   "#lsvg{position:absolute;inset:0;width:100%;height:100%}#lsvg path{stroke:var(--bg);stroke-width:.6;vector-effect:non-scaling-stroke;fill:url(#lpat)}"+
   "#lsvg .lbase{fill:var(--rose);fill-opacity:.07;stroke:none}"+
@@ -69,12 +69,12 @@
   ".ld.old{background:#fff;border:3px dashed var(--c);box-shadow:none}"+
   "@keyframes lkr{0%{transform:scale(.5);opacity:.85}100%{transform:scale(1.6);opacity:0}}"+
   ".lpin{position:absolute;transform:translate(-50%,-100%);font-size:.95rem;z-index:2;white-space:nowrap;text-align:center;line-height:1.1;text-shadow:0 1px 2px var(--bg)}.lpin small{display:block;font-size:.62rem;color:var(--soft)}"+
-  ".llab{position:absolute;z-index:4;max-width:170px;padding:6px 10px;border-radius:14px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 8px 20px -10px rgba(0,0,0,.45);font-size:.78rem;line-height:1.3}"+
-  ".llab b{font-size:.88rem;color:var(--c)}.llab .lb{display:inline-block;margin-left:6px;font-size:.66rem;padding:0 6px;border-radius:99px;background:#1f9d55;color:#fff}.llab .lb.o{background:#8a7580}"+
-  ".llab .l2{font-weight:600}.llab .l3{color:var(--soft);font-size:.72rem}"+
-  "#lpill{position:absolute;z-index:5;transform:translate(-50%,-50%);display:none;align-items:center;gap:6px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;font-weight:600;font-size:.88rem;box-shadow:0 8px 18px -8px rgba(224,53,107,.8);white-space:nowrap}#lpill.o{background:#8a7580;box-shadow:none}"+
+  ".llab{position:absolute;z-index:4;max-width:132px;padding:4px 8px;border-radius:12px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 16px -10px rgba(0,0,0,.45);font-size:.68rem;line-height:1.25;pointer-events:none}"+
+  ".llab b{font-size:.78rem;color:var(--c)}.llab .lb{display:inline-block;margin-left:5px;font-size:.58rem;padding:0 5px;border-radius:99px;background:#1f9d55;color:#fff}.llab .lb.o{background:#8a7580}"+
+  ".llab .l2,.llab .l3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.llab .l2{font-weight:600;font-size:.7rem}.llab .l3{color:var(--soft);font-size:.62rem}"+
+  "#lpill{position:absolute;z-index:5;transform:translate(-50%,-50%);display:none;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;font-weight:600;font-size:.78rem;box-shadow:0 8px 18px -8px rgba(224,53,107,.8);white-space:nowrap;pointer-events:none}#lpill.o{background:#8a7580;box-shadow:none}"+
   "#lpill i{font-style:normal;display:inline-block;transition:transform .7s cubic-bezier(.2,.8,.2,1)}"+
-  ".lr{position:absolute;bottom:10px;right:10px;z-index:6;display:flex;gap:8px}.lr button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.1rem;flex:none;background:var(--glass);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 12px -6px rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}"+
+  ".lr{position:absolute;bottom:10px;right:10px;z-index:6;display:flex;gap:8px}.lz{position:absolute;bottom:10px;left:10px;z-index:6;display:flex;flex-direction:column;gap:6px}.lz button{width:34px;height:34px;border-radius:50%;padding:0;font-size:1rem;background:var(--glass);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 12px -6px rgba(0,0,0,.4)}.lr button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.1rem;flex:none;background:var(--glass);color:var(--ink);border:2px solid var(--line);box-shadow:0 4px 12px -6px rgba(0,0,0,.4);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}"+
   ".lsw.on{border-color:#1f9d55!important;box-shadow:0 0 0 3px rgba(31,157,85,.3)!important}.lsw.err{border-color:#e0243f!important}"+
   "#locb{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;z-index:8;display:none;width:16px;height:16px;padding:0;border-radius:50%;background:#e0243f;box-shadow:0 0 0 3px rgba(224,36,63,.3);animation:fp 1.4s ease-in-out infinite}"+
   "#locov{position:fixed;inset:0;z-index:26;background:var(--bg);display:none;flex-direction:column}"+
@@ -97,7 +97,7 @@
   '<div id="lpins"></div><div id="lpill"><i>↑</i><span></span></div>'+
   '<div class="llab" id="llme" style="--c:#2563eb;display:none"></div><div class="llab" id="llpt" style="--c:#e0356b;display:none"></div>'+
   '<div class="ld" id="ldme" style="--c:#2563eb;display:none"></div><div class="ld" id="ldpt" style="--c:#e0356b;display:none"></div>'+
-  '<div class="lr"><button id="lted" aria-label="আমার অবস্থার লেখা">✏️</button><button class="lsw" id="locsw" aria-label="আমার লোকেশন শেয়ার">📡</button><button id="locex" aria-label="রাস্তার ম্যাপ">🗺️</button></div>';
+  '<div class="lr"><button id="lted" aria-label="আমার অবস্থার লেখা">✏️</button><button id="lpad" aria-label="এখানকার জায়গা সেভ করো">📌</button><button class="lsw" id="locsw" aria-label="আমার লোকেশন শেয়ার">📡</button><button id="locex" aria-label="রাস্তা ও স্যাটেলাইট ম্যাপ">🗺️</button></div><div class="lz"><button id="lzi" aria-label="বড় করো">＋</button><button id="lzo" aria-label="ছোট করো">－</button><button id="lza" aria-label="নিজে নিজে ঠিক করো">🎯</button></div>';
  var anchor=document.querySelector("#home .letter");
  if(anchor)anchor.insertAdjacentElement("afterend",card);else $("home").appendChild(card);
  var bdg=el("button","");bdg.id="locb";bdg.setAttribute("aria-label","লোকেশন শেয়ার চালু আছে");document.body.appendChild(bdg);
@@ -107,7 +107,7 @@
   var h1="",h2="";M.d.forEach(function(r){h1+='<path class="lbase" d="'+r[4]+'"/>';h2+='<path d="'+r[4]+'"/>'});
   $("lbase").innerHTML=h1;$("lcty").innerHTML=h2}
  function cw(){return card.clientWidth||360}function ch(){return card.clientHeight||420}
- function setVB(v){vbc=v;svg.setAttribute("viewBox",v.map(function(x){return x.toFixed(2)}).join(" "))}
+ function setVB(v){vbc=v;svg.setAttribute("viewBox",v.map(function(x){return x.toFixed(3)}).join(" "));var sp=7*v[2]/cw(),pt=$("lpat");if(pt){pt.setAttribute("width",sp);pt.setAttribute("height",sp);var c=pt.firstChild;c.setAttribute("cx",sp/2);c.setAttribute("cy",sp/2);c.setAttribute("r",sp*.17)}}
  function scr(lat,lng){
   var p=proj(lat,lng),m=svg.getScreenCTM(),r=card.getBoundingClientRect();if(!m)return null;
   return {x:m.a*p[0]+m.c*p[1]+m.e-r.left,y:m.b*p[0]+m.d*p[1]+m.f-r.top}}
@@ -115,15 +115,20 @@
   var A=cw()/ch(),w,h,cx,cy,m=me(),q=ptn();
   function full(){var W=vb0[2]*1.05,H=vb0[3]*1.05;w=Math.max(W,H*A);h=w/A;cx=vb0[0]+vb0[2]/2;cy=vb0[1]+vb0[3]/2}
   if(m&&q){var a=proj(m.lat,m.lng),b=proj(q.lat,q.lng),bw=Math.abs(a[0]-b[0]),bh=Math.abs(a[1]-b[1]),span=Math.max(bw,bh*A);
-   if(span<vb0[2]*.5){w=Math.max(span*2.6,vb0[2]*.16);h=w/A;if(bh*2.6>h){h=bh*2.6;w=h*A}cx=(a[0]+b[0])/2;cy=(a[1]+b[1])/2}else full()}
+   if(span<vb0[2]*.5){w=Math.max(span*2.6,vb0[2]*.012);h=w/A;if(bh*2.6>h){h=bh*2.6;w=h*A}cx=(a[0]+b[0])/2;cy=(a[1]+b[1])/2}else full()}
   else full();
   return [cx-w/2,cy-h/2,w,h]}
  function tweenTo(t){
   if(tw)cancelAnimationFrame(tw);var f=vbc.slice(),t0=null,D=reduce?1:800;
   function step(n){if(t0==null)t0=n;var k=Math.min(1,(n-t0)/D),e=1-Math.pow(1-k,3);setVB(f.map(function(x,i){return x+(t[i]-x)*e}));redraw();if(k<1)tw=requestAnimationFrame(step)}
   tw=requestAnimationFrame(step)}
+ var userView=0,idleT=null;
+ function manual(){userView=Date.now();clearTimeout(idleT);idleT=setTimeout(function(){userView=0;refit(true)},30000)}
+ function clampV(v){var A=cw()/ch(),w=Math.max(vb0[2]*.004,Math.min(vb0[2]*1.5,v[2]));return [v[0],v[1],w,w/A]}
+ function zoomAt(f,fx,fy){if(tw){cancelAnimationFrame(tw);tw=null}var v=vbc,A=cw()/ch(),nw=Math.max(vb0[2]*.004,Math.min(vb0[2]*1.5,v[2]/f)),nh=nw/A;setVB([v[0]+(v[2]-nw)*fx,v[1]+(v[3]-nh)*fy,nw,nh]);vbt=vbc.slice();manual();redraw()}
+ function panBy(dx,dy){if(tw){cancelAnimationFrame(tw);tw=null}var v=vbc,k=v[2]/cw();setVB([v[0]-dx*k,v[1]-dy*k,v[2],v[3]]);vbt=vbc.slice();manual();redraw()}
  function refit(force){
-  if(!M)return;var t=target(),c=vbt;
+  if(!M)return;if(userView&&!force)return;var t=target(),c=vbt;
   if(!force&&c){var rel=Math.max(Math.abs(t[0]-c[0])/c[2],Math.abs(t[1]-c[1])/c[3],Math.abs(t[2]-c[2])/c[2]);if(rel<.07)return}
   vbt=t;tweenTo(t)}
 
@@ -142,6 +147,7 @@
   if(place&&dist&&!np&&place!==dist)sub.push(dist);
   return '<b>'+esc(name)+'</b>'+badge+(l2?'<div class="l2">'+esc(l2)+'</div>':'')+(sub.length?'<div class="l3">'+esc(sub.join(" · "))+'</div>':'')}
  function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function hit(p,q){if(p.style.display==='none'||q.style.display==='none')return false;var A={l:p.offsetLeft,t:p.offsetTop,r:p.offsetLeft+p.offsetWidth,b:p.offsetTop+p.offsetHeight},B={l:q.offsetLeft,t:q.offsetTop,r:q.offsetLeft+q.offsetWidth,b:q.offsetTop+q.offsetHeight};return !(A.r<B.l-4||B.r<A.l-4||A.b<B.t-4||B.b<A.t-4)}
  function place(elm,x,y,above,W,H){
   elm.style.display="block";var w=elm.offsetWidth,h=elm.offsetHeight,l=Math.max(6,Math.min(W-w-6,x-w/2)),t=above?y-h-16:y+16;
   t=Math.max(6,Math.min(H-h-54,t));elm.style.left=l+"px";elm.style.top=t+"px"}
@@ -155,6 +161,11 @@
   var meUp=!(a&&b)||b.y<a.y; /* অন্যজন ওপরে হলে আমার লেবেল নিচে */
   if(a){var k1="m"+lines("m",Mi,m,true);if(lm.getAttribute("data-k")!==k1){lm.innerHTML=lines("m",Mi,m,true);lm.setAttribute("data-k",k1)}place(lm,a.x,a.y,!(b&&b.y<a.y),W,H)}
   if(b){var k2="p"+lines("p",P,q,false);if(lp.getAttribute("data-k")!==k2){lp.innerHTML=lines("p",P,q,false);lp.setAttribute("data-k",k2)}place(lp,b.x,b.y,!(a&&a.y<b.y)||(a&&Math.abs(a.y-b.y)<40),W,H)}
+  /* একটার ওপর আরেকটা পড়লে সরানো */
+  if(a&&b&&hit(lm,lp)){
+   place(lp,b.x,b.y,!(parseFloat(lp.style.top)<b.y),W,H);
+   if(hit(lm,lp))place(lm,a.x,a.y,!(parseFloat(lm.style.top)<a.y),W,H);
+   if(hit(lm,lp)){lp.style.left=Math.max(6,Math.min(W-lp.offsetWidth-6,b.x+14))+"px";lm.style.left=Math.max(6,Math.min(W-lm.offsetWidth-6,a.x-lm.offsetWidth-14))+"px"}}
   /* বাঁকা রেখা */
   var arc=$("larc"),ar=$("larr"),run=$("lrun"),pill=$("lpill");
   if(a&&b){
@@ -165,9 +176,14 @@
    var ex=b.x-cx,ey=b.y-cy,ang=Math.atan2(ey,ex)*180/Math.PI,back=Math.hypot(ex,ey)||1,px=b.x-ex/back*14,py=b.y-ey/back*14;
    ar.style.display=L>40?"":"none";ar.setAttribute("transform","translate("+px.toFixed(1)+" "+py.toFixed(1)+") rotate("+ang.toFixed(1)+")");ar.setAttribute("fill",lvP?"#e0356b":"#8a7580");
    if(lvP&&!reduce&&L>40){run.style.display="";$("lam").setAttribute("path",d)}else run.style.display="none";
-   var mx=.25*a.x+.5*cx+.25*b.x,my=.25*a.y+.5*cy+.25*b.y,k=km(m.lat,m.lng,q.lat,q.lng),br=bearing(m.lat,m.lng,q.lat,q.lng);
-   pill.style.display=L>70?"flex":"none";pill.style.left=mx+"px";pill.style.top=my+"px";pill.className=lvP?"":"o";
-   pill.firstChild.style.transform="rotate("+Math.round(br)+"deg)";pill.lastChild.textContent=fmtD(k)+" · "+dirName(br)}
+   var k=km(m.lat,m.lng,q.lat,q.lng),br=bearing(m.lat,m.lng,q.lat,q.lng);
+   pill.className=lvP?"":"o";pill.firstChild.style.transform="rotate("+Math.round(br)+"deg)";pill.lastChild.textContent=fmtD(k)+" · "+dirName(br);
+   pill.style.display="flex";var shownP=false;
+   if(L>70){[.5,.4,.6,.3,.7].some(function(t){var u=1-t,mx=u*u*a.x+2*u*t*cx+t*t*b.x,my=u*u*a.y+2*u*t*cy+t*t*b.y;pill.style.left=mx+"px";pill.style.top=my+"px";
+     var w=pill.offsetWidth,h=pill.offsetHeight,R={l:mx-w/2,t:my-h/2,r:mx+w/2,b:my+h/2};
+     var bad=[lm,lp].some(function(e){return e.style.display!=="none"&&!(R.r<e.offsetLeft||R.l>e.offsetLeft+e.offsetWidth||R.b<e.offsetTop||R.t>e.offsetTop+e.offsetHeight)});
+     if(!bad&&R.l>4&&R.r<W-4){shownP=true;return true}return false})}
+   if(!shownP)pill.style.display="none"}
   else{arc.setAttribute("d","");ar.style.display="none";run.style.display="none";pill.style.display="none"}
   /* সেভ করা জায়গার পিন */
   var ph="";places().forEach(function(o){var s=scr(o.lat,o.lng);if(s&&s.x>0&&s.x<W&&s.y>0&&s.y<H)ph+='<div class="lpin" style="left:'+s.x.toFixed(0)+'px;top:'+s.y.toFixed(0)+'px">'+esc(o.e)+'<small>'+esc(o.n)+'</small></div>'});
@@ -175,6 +191,22 @@
  function paint(){redraw();refit(false)}
  if(window.ResizeObserver)new ResizeObserver(function(){refit(true);redraw()}).observe(card);
  if(M)setVB(vb0);
+ $("lzi").onclick=function(){zoomAt(1.7,.5,.5)};$("lzo").onclick=function(){zoomAt(1/1.7,.5,.5)};
+ $("lza").onclick=function(){userView=0;clearTimeout(idleT);refit(true)};
+ var ptr={},pd0=0;
+ card.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("button"))return;ptr[e.pointerId]=[e.clientX,e.clientY,e.pointerType];var k=Object.keys(ptr);if(k.length===2){var a=ptr[k[0]],b=ptr[k[1]];pd0=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ card.addEventListener("pointermove",function(e){
+  var p=ptr[e.pointerId];if(!p)return;var k=Object.keys(ptr),r=card.getBoundingClientRect();
+  if(k.length===1){if(p[2]==="mouse"&&e.buttons)panBy(e.clientX-p[0],e.clientY-p[1])}
+  else if(k.length===2){
+   var o=k[0]==e.pointerId?ptr[k[1]]:ptr[k[0]],ox=p[0],oy=p[1],nx=e.clientX,ny=e.clientY;
+   var d0=Math.hypot(ox-o[0],oy-o[1]),d1=Math.hypot(nx-o[0],ny-o[1]);
+   if(d0>0&&d1>0){zoomAt(d1/d0,((nx+o[0])/2-r.left)/r.width,((ny+o[1])/2-r.top)/r.height)}
+   panBy((nx-ox)/2,(ny-oy)/2)}
+  ptr[e.pointerId]=[e.clientX,e.clientY,p[2]]});
+ function pend2(e){delete ptr[e.pointerId];pd0=0}
+ card.addEventListener("pointerup",pend2);card.addEventListener("pointercancel",pend2);
+ card.addEventListener("wheel",function(e){if(!(e.ctrlKey||e.metaKey))return;e.preventDefault();var r=card.getBoundingClientRect();zoomAt(e.deltaY<0?1.25:.8,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
 
  /* ---------- সুইচ, দাগ ---------- */
  function dots(){bdg.style.display=watchId!=null?"block":"none"}
@@ -279,9 +311,10 @@
  document.addEventListener("click",function(e){if(tsh.classList.contains("on")&&!tsh.contains(e.target)&&e.target.id!=="lted")tsh.classList.remove("on")});
 
  /* ---------- রাস্তার ম্যাপ (OpenStreetMap, শুধু 🗺️ চাপলে লোড) + জায়গা সেভ ---------- */
- var map=null,mk={},pm={},line=null,openM=false,fitted=0,userMoved=false,pick=false;
+ var map=null,mk={},pm={},line=null,openM=false,fitted=0,userMoved=false,pick=false,sat=false,tOsm=null,tSat=null,tLab=null;
+ try{sat=localStorage.getItem("locSat")==="1"}catch(e){}
  var ov=el("div","");ov.id="locov";
- ov.innerHTML='<div class="lh"><button id="locx" aria-label="ফিরে যাও">←</button><div id="locinfo"><span id="locar">↑</span><b id="locdist"></b></div><div class="lr"><button id="locfit" aria-label="দুজনকে দেখাও">🎯</button><button id="locpin" aria-label="জায়গা সেভ করো">📌</button><button class="lsw" id="locsw2">📡</button></div></div><div id="locmap"></div>';
+ ov.innerHTML='<div class="lh"><button id="locx" aria-label="ফিরে যাও">←</button><div id="locinfo"><span id="locar">↑</span><b id="locdist"></b></div><div class="lr"><button id="locsat" aria-label="স্যাটেলাইট ভিউ">🛰️</button><button id="locfit" aria-label="দুজনকে দেখাও">🎯</button><button id="locpin" aria-label="জায়গা সেভ করো">📌</button><button class="lsw" id="locsw2">📡</button></div></div><div id="locmap"></div>';
  document.body.appendChild(ov);
  $("locsw2").onclick=toggle;
  function openMap(){openM=true;pick=false;ov.style.display="flex";fitted=0;userMoved=false;swState();loadL(function(e){if(!e)buildMap();else toast("ম্যাপ লোড হয়নি, ইন্টারনেট দেখো")})}
@@ -296,11 +329,20 @@
  function buildMap(){
   if(map||!window.L||!openM)return;
   map=L.map("locmap",{zoomControl:false,attributionControl:false}).setView([23.8,90.4],6);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19}).addTo(map);
+  tOsm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
+  tSat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+  tLab=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19});
+  applySat();
   if(L.control&&L.control.attribution)L.control.attribution({position:"bottomleft",prefix:false}).addTo(map);
   map.on("dragstart",function(){userMoved=true});
   map.on("click",function(e){if(pick&&e.latlng){pick=false;placeSheet({lat:e.latlng.lat,lng:e.latlng.lng})}});
   mk={};pm={};line=null;fitted=0;setTimeout(function(){if(map)map.invalidateSize()},60);marks()}
+ function applySat(){
+  if(!map||!tOsm)return;
+  [tOsm,tSat,tLab].forEach(function(t){try{map.removeLayer(t)}catch(e){}});
+  if(sat){tSat.addTo(map);tLab.addTo(map)}else tOsm.addTo(map);
+  var b=$("locsat");if(b){b.style.borderColor=sat?"var(--rose)":"";b.setAttribute("aria-pressed",sat?"true":"false")}}
+ $("locsat").onclick=function(){sat=!sat;try{localStorage.setItem("locSat",sat?"1":"0")}catch(e){}applySat()};
  function icon(color,lv,old,label){return L.divIcon({className:"lkm",html:'<div class="lkp'+(old?" old":"")+'" style="--c:'+color+'"></div><div class="lkl"></div>',iconSize:[0,0]})}
  function put(key,pos,color,lv,old,label){
   if(!pos){if(mk[key]){map.removeLayer(mk[key].m);delete mk[key]}return}
@@ -329,9 +371,10 @@
   if(a.length&&(fitted===0||(a.length>fitted&&!userMoved)))fit();
   else if(a.length&&!userMoved){var bd=map.getBounds();if(a.some(function(x){return !bd.contains(x)}))fit()}}
  $("locfit").onclick=function(){userMoved=false;fit()};
+ $("lpad").onclick=function(){var m=me();if(!m){toast("আগে লোকেশনের অনুমতি দাও, তারপর আবার চাপো");startLw();return}placeSheet(m)};
  $("locpin").onclick=function(){
   if(!map)return;
-  if(Object.keys(Pl).length>=15&&!confirm("আগে একটা জায়গা মুছতে হবে। তালিকা খুলবে?")){return}
+  if(Object.keys(Pl).length>=30){toast("সর্বোচ্চ ৩০টা জায়গা, আগে একটা মুছো");placeSheet(null);return}
   var m=me();pick=true;toast("ম্যাপে জায়গাটা ছুঁয়ে দাও"+(m?"":""));};
 
  /* জায়গা সেভ করার শিট */
@@ -339,12 +382,14 @@
  function placeSheet(pos){
   psh.innerHTML="";var c=el("div","c");psh.appendChild(c);
   c.appendChild(el("div","serif","📌 জায়গা সেভ করো")).style.cssText="font-size:1.2rem;margin-bottom:6px";
-  var em=EMO[0];var ch=el("div","chips");c.appendChild(ch);
+  var em=EMO[0],rad=150;var ch=el("div","chips");c.appendChild(ch);
   EMO.forEach(function(e,i){var b=el("button","chip"+(i===0?" on":""),e);b.onclick=function(){em=e;[].forEach.call(ch.children,function(x){x.classList.toggle("on",x===b)})};ch.appendChild(b)});
   var n=document.createElement("input");n.type="text";n.maxLength=20;n.placeholder="নাম (যেমন: শিমার ভার্সিটি)";n.setAttribute("aria-label","জায়গার নাম");c.appendChild(n);
-  var s=el("button","","সেভ করো");s.style.marginTop="6px";
+  var rc=el("div","chips");rc.style.marginTop="6px";c.appendChild(rc);
+  [[150,"ছোট জায়গা (১৫০ মি)"],[500,"বড় জায়গা (৫০০ মি)"]].forEach(function(x,i){var b=el("button","chip"+(i===0?" on":""),x[1]);b.onclick=function(){rad=x[0];[].forEach.call(rc.children,function(y){y.classList.toggle("on",y===b)})};rc.appendChild(b)});
+  var s=el("button","","সেভ করো");s.style.marginTop="6px";if(!pos)s.style.display="none";
   s.onclick=function(){var nm=n.value.trim();if(!nm){n.focus();return}
-   var id=Date.now().toString(36),o={};o[id]={n:nm.slice(0,20),e:em,lat:Math.round(pos.lat*1e5)/1e5,lng:Math.round(pos.lng*1e5)/1e5,by:WHO};
+   var id=Date.now().toString(36),o={};o[id]={n:nm.slice(0,20),e:em,lat:Math.round(pos.lat*1e5)/1e5,lng:Math.round(pos.lng*1e5)/1e5,by:WHO,r:rad};
    DB.doc("meta/places").set({p:o},{merge:true}).then(function(){psh.classList.remove("on")}).catch(function(e){toast("সমস্যা: "+e.code)})};
   c.appendChild(s);
   var ex=places();
