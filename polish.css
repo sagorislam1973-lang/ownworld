@@ -1,0 +1,39 @@
+/* ===== প্রিমিয়াম সাজ: টাইপোগ্রাফি, কার্ড, বোতাম, নেভ। আগের CSS-এর ওপর বসে ===== */
+:root{--c1:rgba(255,255,255,.86);--c2:rgba(255,255,255,.6);--sh1:0 1px 2px rgba(74,21,48,.05),0 12px 28px -16px rgba(224,53,107,.38);--gold2:#E7B86A}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:rgba(88,32,62,.82);--c2:rgba(70,24,50,.6)}}
+:root[data-theme="dark"]{--c1:rgba(88,32,62,.82);--c2:rgba(70,24,50,.6)}
+html{-webkit-text-size-adjust:100%}
+body{font-size:16px;line-height:1.6;font-weight:400;letter-spacing:.005em;-webkit-font-smoothing:antialiased}
+/* হেডিং: Tiro Bangla; আকার ধাপে ধাপে */
+h1{font-size:2rem;line-height:1.25;margin:4px 0 2px;background:linear-gradient(120deg,var(--rose) 10%,#b5174e 55%,var(--gold) 120%);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:1.5rem;margin:10px 0 2px;color:var(--ink)}
+.sub{font-size:.92rem;color:var(--soft);text-align:center;margin:0 0 14px}
+.card>.serif:first-child:not(#cdv),.card>div>.serif:first-child:not(#cdv){font-size:1.08rem!important;color:var(--ink);letter-spacing:.01em}
+.serif{line-height:1.7}
+.hint,.note,.letter small{font-size:.84rem;line-height:1.55}
+.hero{padding-top:6px}
+#hi{font-size:.98rem;margin:2px 0}
+.letter .serif{font-size:1.1rem;line-height:1.8}
+.count b{font-size:1.9rem}
+.count span{font-size:.82rem;color:var(--soft)}
+/* কার্ড: ব্লার বাদ (ফোনে স্লো করত), নরম গ্রেডিয়েন্ট ও দুই স্তরের ছায়া */
+.card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:linear-gradient(180deg,var(--c1),var(--c2));border:1px solid rgba(224,53,107,.14);border-radius:22px;padding:18px;box-shadow:var(--sh1);position:relative}
+.card:before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(231,184,106,.7),transparent);pointer-events:none}
+.letter{border-left:0;background:linear-gradient(135deg,var(--c1),rgba(255,214,228,.6))}
+/* বোতাম */
+button{font-size:.95rem;font-weight:600;padding:11px 18px;border-radius:14px;letter-spacing:.01em;transition:transform .15s,box-shadow .2s}
+button:active{transform:scale(.97)}
+button.ghost{background:var(--c1);color:var(--rose);border:1.5px solid rgba(224,53,107,.38);box-shadow:none}
+.chip,.chips button,.chips span{font-size:.88rem}
+input,select,textarea{font:inherit;font-size:.95rem;border-radius:14px}
+/* নেভিগেশন */
+nav{box-shadow:0 -8px 24px -14px rgba(224,53,107,.5)}
+nav button{font-size:.72rem;font-weight:500;letter-spacing:0;line-height:1.25}
+nav button.on{color:var(--rose);font-weight:600}
+/* হোমের ছোট আইকন-সারি (নোটিফিকেশন / সেটিংস / স্টোরেজ) */
+#hq{display:flex;justify-content:center;gap:12px;margin:2px 0 18px}
+#hq button{width:44px;height:44px;padding:0;border-radius:50%;font-size:1.1rem;background:var(--c1);color:var(--ink);border:1px solid rgba(224,53,107,.22);box-shadow:var(--sh1)}
+/* ম্যাপ-পাশের বোতাম ও ছোট লেখা */
+.lsc b{font-size:1rem}
+@media (max-width:360px){body{font-size:15px}h1{font-size:1.8rem}}
+@media (prefers-reduced-motion:reduce){button{transition:none}}

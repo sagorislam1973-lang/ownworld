@@ -10,7 +10,7 @@
   ["puzzles","🧩 পাজল চ্যালেঞ্জ",function(x){return who(x.from)+": পাজল "+bn(x.n||0)+"×"+bn(x.n||0)}],
   ["events","🔔 অ্যাক্টিভিটি লগ",function(x){return who(x.from)+": "+(x.text||"")}],
   ["notes","💌 নোট",function(x){return who(x.from)+": "+(x.text||"")}],
-  ["dares","🎁 সত্যি/সাহস কার্ড",function(x){return who(x.from)+": "+(x.text||"")}],
+  ["dares","🎁 ট্রুথ/ডেয়ার কার্ড",function(x){return who(x.from)+": "+(x.text||"")}],
   ["letters","📮 চিঠি",function(x){return who(x.from)+": "+(x.title||"চিঠি")}],
   ["wo","📬 যখন খুলবে চিঠি",function(x){return who(x.from)+": "+(x.label||"চিঠি")}],
   ["vm","🎙️ চ্যাটের ভয়েস (অডিও)",function(x){return who(x.from)+": ভয়েস মেসেজ"}],

@@ -53,7 +53,7 @@
  /* ======================= তালিকা (স্মৃতি ট্যাব) ======================= */
  var pn=el("div","panel card");pn.id="jrpn";
  pn.innerHTML='<div class="serif" style="text-align:center;font-size:1.2rem">🛤️ আমাদের যাত্রা</div>'+
-  '<div style="display:flex;gap:6px;margin:10px 0 0"><select id="jrv_m" aria-label="বাছাই" style="flex:none;width:100px;margin:0"><option value="d">📅 দিন</option><option value="z">📍 জেলা</option></select><select id="jrv_s" aria-label="বাছাই" style="flex:1;min-width:0;margin:0"></select></div><div id="jrvb"></div><p class="hint" id="jrv_i" style="margin:6px 0 0"></p>'+
+  '<div style="display:flex;gap:6px;margin:10px 0 0"><select id="jrv_m" aria-label="বাছাই" style="flex:none;width:100px;margin:0"><option value="d">📅 দিন</option><option value="z">📍 জেলা</option></select><select id="jrv_s" aria-label="বাছাই" style="flex:1;min-width:0;margin:0"></select></div><div id="jrvb"></div><button class="ghost" id="jrv_dl" style="margin-top:8px">⬇️ যাত্রার ম্যাপ ছবি</button><p class="hint" id="jrv_i" style="margin:6px 0 0"></p>'+
   '<button id="jr_new" style="margin:10px 0 6px">➕ নতুন যাত্রা আঁকো</button>'+
   '<div style="display:flex;gap:6px"><select id="jr_fd" aria-label="জেলা"><option value="">সব জেলা</option></select><input type="date" id="jr_ft" aria-label="তারিখ" style="margin:0"></div>'+
   '<div id="jr_l"></div><p class="note" id="jr_n"></p>';
@@ -431,6 +431,8 @@
  function vGo(){
   var v=$("jrv_s").value,l=items.filter(function(x){return vm==="d"?x.d===v:x.ds===v}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.u||0)-(b.u||0)});
   if(!l.length)return;show(l,$("jrvb")).catch(function(e){$("jrv_i").textContent="সমস্যা: "+(e.code||e.message)})}
+ $("jrv_dl").onclick=function(){if(!pv.on||!pv.segs)return;var o=$("jrv_s").options[$("jrv_s").selectedIndex];
+  LVdl.png({title:"আমাদের যাত্রা",sub:o?o.textContent:"",routes:pv.segs.map(function(s){var m=MODES[s.m]||MODES.walk;return {pts:s.pts,c:m.c,w:m.w,da:m.da!=="0"}}),labels:pv.stops.map(function(t){return {x:t.p[0],y:t.p[1],t:t.n}}),name:"amader-jatra"})};
  $("jrv_m").onchange=function(){vm=this.value;vFill()};$("jrv_s").onchange=vGo;
  window.__jrvRe=function(){if(pn.classList.contains("on")&&loaded)vGo()};
  window.addEventListener("resize",function(){if(pv.on)frame()});

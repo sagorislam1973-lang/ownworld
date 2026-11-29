@@ -36,7 +36,7 @@
  var pn=LV.el("div","panel card");pn.id="gbd";
  pn.innerHTML='<div class="bdh"><div class="bdn" id="bdn">০/৬৪</div><div class="hint">একসাথে ঘোরা জেলা</div></div><div class="bdt"><i id="bdb"></i></div>'+
   '<div id="bdmapw"><svg id="bdsvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="বাংলাদেশের জেলার মানচিত্র"></svg><div id="bdlb" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div><div id="bdzm"><button class="ghost" id="bdzi" aria-label="বড় করো">＋</button><button class="ghost" id="bdzo" aria-label="ছোট করো">－</button><button class="ghost" id="bdzr" aria-label="পুরো মানচিত্র">⟲</button></div></div>'+
-  '<div id="bdjw" style="margin-top:12px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" id="bdj_d">📅 দিন অনুযায়ী</span><span class="chip" id="bdj_z">📍 জেলা অনুযায়ী</span></div><div id="bdj_r" style="display:none;gap:6px;margin-top:8px"><select id="bdj_s" style="flex:1;margin:0" aria-label="বাছাই"></select><button class="ghost" id="bdj_c" style="width:auto;padding:0 14px" aria-label="সরাও">✕</button></div><div id="bdjv"></div><p class="hint" id="bdj_i" style="margin:6px 0 0"></p></div><div id="bddv" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div><input type="text" id="bdq" placeholder="🔍 জেলা খোঁজো" aria-label="জেলা খোঁজো"><div id="bdl"></div><p class="note" id="bdnt"></p>';
+  '<button class="ghost" id="bd_dl" style="margin-top:12px">⬇️ ম্যাপ ছবি ডাউনলোড</button><div id="bdjw" style="margin-top:12px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" id="bdj_d">📅 দিন অনুযায়ী</span><span class="chip" id="bdj_z">📍 জেলা অনুযায়ী</span></div><div id="bdj_r" style="display:none;gap:6px;margin-top:8px"><select id="bdj_s" style="flex:1;margin:0" aria-label="বাছাই"></select><button class="ghost" id="bdj_c" style="width:auto;padding:0 14px" aria-label="সরাও">✕</button></div><div id="bdjv"></div><p class="hint" id="bdj_i" style="margin:6px 0 0"></p></div><div id="bddv" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div><input type="text" id="bdq" placeholder="🔍 জেলা খোঁজো" aria-label="জেলা খোঁজো"><div id="bdl"></div><p class="note" id="bdnt"></p>';
  LV.panelChip($("mm"),$("mem"),"🗺️ আমাদের বাংলাদেশ",pn,function(){draw();stats()});
 
  var sh=LV.el("div","");sh.id="bdsh";document.body.appendChild(sh);
@@ -166,6 +166,7 @@
   for(var i=0;i<5;i++){(function(i){setTimeout(function(){var h=LV.el("div","bdfl",["💗","✨","💖","🎉","💕"][i]);h.style.left=(r.left+i*22)+"px";h.style.top=(r.top-10)+"px";document.body.appendChild(h);setTimeout(function(){h.remove()},1500)},i*110)})(i)}}
 
 
+ $("bd_dl").onclick=function(){var v={},n=0;Object.keys(trips).forEach(function(k){v[k]=1;n++});LVdl.png({title:"আমাদের বাংলাদেশ",sub:bn(n)+"টা জেলা একসাথে ঘোরা",visited:v,name:"amader-bangladesh"})};
  /* ---------- যাত্রা দেখানো (দিন / জেলা অনুযায়ী) ---------- */
  var jm="",jcur=[],jlab=[],jsvgNS="http://www.w3.org/2000/svg";
  function jFill(){

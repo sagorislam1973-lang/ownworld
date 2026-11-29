@@ -48,7 +48,7 @@ var lv=0,last="";
 chips("lv",LV,function(i){lv=i},0);
 function draw(t){
   var a=TD[t][lv],x;do{x=a[Math.floor(Math.random()*a.length)]}while(x===last&&a.length>1);last=x;
-  $("play").innerHTML='<span class="badge">'+(t==="t"?"সত্যি বলো":"সাহস দেখাও")+'</span><p class="serif">'+x+'</p>';
+  $("play").innerHTML='<span class="badge">'+(t==="t"?"ট্রুথ বলো":"ডেয়ার করো")+'</span><p class="serif">'+x+'</p>';
 }
 $("bt").onclick=function(){draw("t")}; $("bd").onclick=function(){draw("d")};
 
@@ -219,7 +219,7 @@ $("home").insertBefore(nc,$("home").children[1]);
 var dc=document.createElement("div");dc.className="card";dc.style.marginTop="16px";
 dc.innerHTML='<div class="serif" style="font-size:1.25rem;margin-bottom:6px">💝 নিজের মতো করে কার্ড বানাও</div><div class="chips" id="dkc"></div><input type="text" id="din" placeholder="যা খুশি লেখো, ওর জন্য কার্ড হয়ে যাবে" maxlength="200"><button id="dsend">পাঠাও 🎁</button><p class="note" id="dnote"></p><div class="serif" style="font-size:1.25rem;margin:12px 0 8px">🎁 তোমার জন্য আসা কার্ড</div><div id="dinb"></div>';
 $("td").appendChild(dc);
-chips("dkc",["সত্যি","সাহস"],function(i){dk=i?"d":"t"},1);
+chips("dkc",["ট্রুথ","ডেয়ার"],function(i){dk=i?"d":"t"},1);
 
 function renderNotes(qs){
  [].forEach.call(document.querySelectorAll(".rin"),function(i){dr2[i.dataset.id]=i.value});
@@ -256,7 +256,7 @@ function renderDares(qs){
  if(!a.length){box.innerHTML='<p class="hint">এখন কোনো কার্ড নেই।</p>';return}
  a.forEach(function(o){
   var d=document.createElement("div");d.className="card";d.style.cssText="margin:0 0 10px;border:1.5px dashed var(--rose2)";
-  var b=document.createElement("span");b.className="badge";b.textContent=(o.x.kind==="t"?"সত্যি বলো":"সাহস দেখাও")+", "+PN[o.x.from]+"র কার্ড";
+  var b=document.createElement("span");b.className="badge";b.textContent=(o.x.kind==="t"?"ট্রুথ বলো":"ডেয়ার করো")+", "+PN[o.x.from]+"র কার্ড";
   var p=document.createElement("p");p.className="serif";p.style.margin="8px 0";p.textContent=o.x.text;
   var k=document.createElement("button");k.textContent="করে ফেলেছি ✓";k.onclick=function(){DB.collection("dares").doc(o.id).update({done:true});logEv("একটা কার্ডের কাজ করে ফেলেছে ✓","td");burst()};
   d.appendChild(b);d.appendChild(p);d.appendChild(k);box.appendChild(d);

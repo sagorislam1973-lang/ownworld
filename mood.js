@@ -20,7 +20,7 @@
  document.head.appendChild(st);
 
  var card=document.createElement("div");card.className="card";card.id="ml";
- card.innerHTML='<div class="serif" style="font-size:1.15rem">MOOD LIGHT <span class="hint">· এখনকার আলো</span></div>'+
+ card.innerHTML='<div class="serif" style="font-size:1.15rem">এখনকার আলো</div>'+
   '<div class="mlg"><div class="mld" id="mlp"></div><div class="mld" id="mlm"></div></div>'+
   '<div class="hint">আমার আলো বেছে নাও (বাধ্যতামূলক নয়, যেকোনো সময় বদলানো যাবে)</div>'+
   '<div class="chips" id="mlc"></div>'+

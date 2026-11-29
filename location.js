@@ -58,7 +58,8 @@
 
  /* ---------- স্টাইল ---------- */
  var st=document.createElement("style");
- st.textContent="#loccard{padding:0;overflow:hidden;position:relative;height:420px;margin-bottom:16px;touch-action:pan-y;background:radial-gradient(circle at 25% 80%,rgba(255,200,120,.22),transparent 45%),linear-gradient(160deg,var(--glass),var(--bg2))}"+
+ st.textContent=".lstat{display:flex;align-items:center;gap:8px;margin:-6px 0 16px;padding:10px 12px;border-radius:18px;background:var(--glass);border:1px solid var(--line)}.lsc{flex:1;text-align:center;min-width:0}.lsc b{display:block;font-family:\"Tiro Bangla\",serif;font-weight:400;font-size:1.05rem;color:var(--rose);line-height:1.3}.lsc span{font-size:.74rem;color:var(--soft);letter-spacing:.02em}.lsc+.lsc{border-left:1px solid var(--line)}.lsg{display:flex;gap:6px}.lsg a{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:1rem;background:#fff;border:1px solid var(--line);text-decoration:none;box-shadow:0 4px 10px -6px rgba(224,53,107,.6)}.lsg a.off{opacity:.35;pointer-events:none}"+
+  "#loccard{padding:0;overflow:hidden;position:relative;height:420px;margin-bottom:16px;touch-action:pan-y;background:radial-gradient(circle at 25% 80%,rgba(255,200,120,.22),transparent 45%),linear-gradient(160deg,var(--glass),var(--bg2))}"+
   "#lbox{position:absolute;inset:0;background-image:radial-gradient(var(--line) 1.1px,transparent 1.2px);background-size:20px 20px}"+
   "#lsvg{position:absolute;inset:0;width:100%;height:100%}#lsvg path{stroke:var(--bg);stroke-width:.6;vector-effect:non-scaling-stroke;fill:url(#lpat)}"+
   "#lsvg .lbase{fill:var(--rose);fill-opacity:.07;stroke:none}"+
@@ -99,8 +100,19 @@
   '<div class="llab" id="llme" style="--c:#2563eb;display:none"></div><div class="llab" id="llpt" style="--c:#e0356b;display:none"></div>'+
   '<div class="ld" id="ldme" style="--c:#2563eb;display:none"></div><div class="ld" id="ldpt" style="--c:#e0356b;display:none"></div>'+
   '<div class="lr"><button id="lted" aria-label="আমার অবস্থার লেখা">✏️</button><button id="lpad" aria-label="এখানকার জায়গা সেভ করো">📌</button><button class="lsw" id="locsw" aria-label="আমার লোকেশন শেয়ার">📡</button><button id="locex" aria-label="রাস্তা ও স্যাটেলাইট ম্যাপ">🗺️</button></div><div class="lz"><button id="lzi" aria-label="বড় করো">＋</button><button id="lzo" aria-label="ছোট করো">－</button><button id="lza" aria-label="নিজে নিজে ঠিক করো">🎯</button></div>';
- var anchor=document.querySelector("#home .letter");
+ var anchor=document.querySelector("#home .hero")||document.querySelector("#home .letter");
  if(anchor)anchor.insertAdjacentElement("afterend",card);else $("home").appendChild(card);
+ var strip=el("div","lstat");strip.id="lstat";
+ strip.innerHTML='<div class="lsc"><b id="lsd">—</b><span>দূরত্ব</span></div><div class="lsc"><b id="lsm">—</b><span>শেষ দেখা</span></div><div class="lsg"><a id="lsed" role="button" tabindex="0" aria-label="তারিখ বদলাও" title="দেখার তারিখ বদলাও">✏️</a><a id="lsg1" target="_blank" rel="noopener" aria-label="ওর অবস্থান গুগল ম্যাপে" title="ওর অবস্থান">📍</a><a id="lsg2" target="_blank" rel="noopener" aria-label="আমার অবস্থান গুগল ম্যাপে" title="আমার অবস্থান">🧭</a></div>';
+ card.insertAdjacentElement("afterend",strip);
+ $("lsed").onclick=function(){var d=$("dted");if(d){d.click();setTimeout(function(){var b=$("dtbox");if(b)b.scrollIntoView({block:"center"})},60)}};
+ function gl(a,p){if(p){a.href="https://www.google.com/maps/search/?api=1&query="+p.lat+","+p.lng;a.classList.remove("off")}else{a.removeAttribute("href");a.classList.add("off")}}
+ function stat(m,q){
+  var d=$("lsd");if(!d)return;
+  d.textContent=(m&&q)?fmtD(km(m.lat,m.lng,q.lat,q.lng)):"—";
+  try{$("lsm").textContent=typeof LAST!=="undefined"?bn(Math.max(0,days(LAST)))+" দিন আগে":"—"}catch(e){}
+  gl($("lsg1"),q);gl($("lsg2"),m)}
+ setInterval(function(){try{stat(me(),ptn())}catch(e){}},30000);
  var bdg=el("button","");bdg.id="locb";bdg.setAttribute("aria-label","লোকেশন শেয়ার চালু আছে");document.body.appendChild(bdg);
  var svg=$("lsvg");
  if(M){
@@ -154,6 +166,7 @@
   t=Math.max(6,Math.min(H-h-54,t));elm.style.left=l+"px";elm.style.top=t+"px"}
  var lastKey="";
  function redraw(){
+  try{stat(me(),ptn())}catch(e){}
   if(!M||!card.offsetParent)return;
   var m=me(),q=ptn(),W=cw(),H=ch(),a=m&&scr(m.lat,m.lng),b=q&&scr(q.lat,q.lng),lvP=live(P);
   var dm=$("ldme"),dp=$("ldpt"),lm=$("llme"),lp=$("llpt");

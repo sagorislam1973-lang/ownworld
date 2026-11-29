@@ -18,7 +18,7 @@
 
  /* কার্ড দুটি: হেডারের ঠিক নিচে */
  var sec=document.createElement("div");sec.id="qs";
- sec.innerHTML='<div class="serif" style="font-size:1.15rem;margin:0 2px 8px">CURRENT ACTIVITY <span class="hint">· এখন কী করছে</span></div>'+
+ sec.innerHTML='<div class="serif" style="font-size:1.15rem;margin:0 2px 8px">এখন কী করছে</div>'+
   '<div class="qsg"><div class="card qsc" id="qsp"></div><div class="card qsc" id="qsm"></div></div>'+
   '<button class="ghost" id="qse" style="margin:-6px 0 14px">✏️ আমার স্ট্যাটাস বদলাও</button>'+
   '<div class="card" id="qsx" style="display:none">'+
