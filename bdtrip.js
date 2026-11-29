@@ -30,12 +30,13 @@
   ".bdr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;margin:6px 0;border:1px solid var(--line);border-radius:14px;cursor:pointer;background:var(--glass)}"+
   ".bdr small{color:var(--soft)}.bdr .v{color:var(--rose);font-weight:600}"+
   ".bdfl{position:fixed;z-index:30;pointer-events:none;font-size:1.6rem;animation:bdfl 1.4s ease-out forwards}@keyframes bdfl{from{opacity:1;transform:translateY(0) scale(.7)}to{opacity:0;transform:translateY(-90px) scale(1.4)}}";
+ st.textContent+=".jl2{position:absolute;left:0;top:0;white-space:nowrap;background:var(--glass);border:1px solid var(--line);border-radius:9px;padding:1px 7px;font-size:.72rem;box-shadow:0 4px 10px -6px rgba(0,0,0,.4)}";
  document.head.appendChild(st);
 
  var pn=LV.el("div","panel card");pn.id="gbd";
  pn.innerHTML='<div class="bdh"><div class="bdn" id="bdn">০/৬৪</div><div class="hint">একসাথে ঘোরা জেলা</div></div><div class="bdt"><i id="bdb"></i></div>'+
-  '<div id="bdmapw"><svg id="bdsvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="বাংলাদেশের জেলার মানচিত্র"></svg><div id="bdzm"><button class="ghost" id="bdzi" aria-label="বড় করো">＋</button><button class="ghost" id="bdzo" aria-label="ছোট করো">－</button><button class="ghost" id="bdzr" aria-label="পুরো মানচিত্র">⟲</button></div></div>'+
-  '<div id="bddv" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div><input type="text" id="bdq" placeholder="🔍 জেলা খোঁজো" aria-label="জেলা খোঁজো"><div id="bdl"></div><p class="note" id="bdnt"></p>';
+  '<div id="bdmapw"><svg id="bdsvg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="বাংলাদেশের জেলার মানচিত্র"></svg><div id="bdlb" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div><div id="bdzm"><button class="ghost" id="bdzi" aria-label="বড় করো">＋</button><button class="ghost" id="bdzo" aria-label="ছোট করো">－</button><button class="ghost" id="bdzr" aria-label="পুরো মানচিত্র">⟲</button></div></div>'+
+  '<div id="bdjw" style="margin-top:12px"><div style="display:flex;gap:6px;flex-wrap:wrap"><span class="chip" id="bdj_d">📅 দিন অনুযায়ী</span><span class="chip" id="bdj_z">📍 জেলা অনুযায়ী</span></div><div id="bdj_r" style="display:none;gap:6px;margin-top:8px"><select id="bdj_s" style="flex:1;margin:0" aria-label="বাছাই"></select><button class="ghost" id="bdj_p" style="width:auto;padding:0 14px" aria-label="চালাও">▶</button><button class="ghost" id="bdj_c" style="width:auto;padding:0 14px" aria-label="সরাও">✕</button></div><p class="hint" id="bdj_i" style="margin:6px 0 0"></p></div><div id="bddv" style="display:flex;flex-wrap:wrap;gap:6px;margin:12px 0"></div><input type="text" id="bdq" placeholder="🔍 জেলা খোঁজো" aria-label="জেলা খোঁজো"><div id="bdl"></div><p class="note" id="bdnt"></p>';
  LV.panelChip($("mm"),$("mem"),"🗺️ আমাদের বাংলাদেশ",pn,function(){draw();stats()});
 
  var sh=LV.el("div","");sh.id="bdsh";document.body.appendChild(sh);
@@ -45,11 +46,11 @@
 
  /* ---------- মানচিত্র আঁকা ---------- */
  var svg=$("bdsvg"),drawn=false;
- function setVB(){svg.setAttribute("viewBox",vb.map(function(x){return x.toFixed(1)}).join(" "))}
+ function setVB(){svg.setAttribute("viewBox",vb.map(function(x){return x.toFixed(3)}).join(" "));if(window.__bdPos)window.__bdPos()}
  function draw(){
   if(!drawn){
    var h="";ORDER.forEach(function(k,i){h+='<path class="bdp" data-k="'+k+'" style="animation-delay:'+(i*9)+'ms" d="'+D[k].p+'"><title>'+D[k].bn+'</title></path>'});
-   svg.innerHTML=h;drawn=true;setVB()}
+   svg.innerHTML=h+'<g id="bdrt" style="pointer-events:none"></g>';drawn=true;setVB()}
   paint()}
  function paint(){
   [].forEach.call(svg.querySelectorAll(".bdp"),function(p){
@@ -58,7 +59,7 @@
 
  /* জুম ও সরানো (এক আঙুলে টানা, দুই আঙুলে চিমটি, বোতাম, মাউস হুইল) */
  function clampVB(){
-  var W=vb0[2],H=vb0[3];vb[2]=Math.max(W/10,Math.min(W,vb[2]));vb[3]=vb[2]*H/W;
+  var W=vb0[2],H=vb0[3];vb[2]=Math.max(W/300,Math.min(W,vb[2]));vb[3]=vb[2]*H/W;
   vb[0]=Math.max(vb0[0]-W*.1,Math.min(vb0[0]+W*1.1-vb[2],vb[0]));vb[1]=Math.max(vb0[1]-H*.1,Math.min(vb0[1]+H*1.1-vb[3],vb[1]));setVB()}
  function zoomAt(f,fx,fy){var nw=vb[2]/f;vb[0]+=(vb[2]-nw)*fx;vb[1]+=(vb[3]-nw*vb[3]/vb[2])*fy;vb[3]=vb[3]*nw/vb[2];vb[2]=nw;clampVB()}
  function rectFix(){var r=svg.getBoundingClientRect(),W=vb[2],H=vb[3],s=Math.min(r.width/W,r.height/H);return{r:r,s:s,ox:(r.width-W*s)/2,oy:(r.height-H*s)/2}}
@@ -164,6 +165,48 @@
   var r=near?near.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2};
   for(var i=0;i<5;i++){(function(i){setTimeout(function(){var h=LV.el("div","bdfl",["💗","✨","💖","🎉","💕"][i]);h.style.left=(r.left+i*22)+"px";h.style.top=(r.top-10)+"px";document.body.appendChild(h);setTimeout(function(){h.remove()},1500)},i*110)})(i)}}
 
+
+ /* ---------- যাত্রা দেখানো (দিন / জেলা অনুযায়ী) ---------- */
+ var jm="",jcur=[],jlab=[],jsvgNS="http://www.w3.org/2000/svg";
+ function jFill(){
+  var it=(window.LVjr&&LVjr.items())||[],s=$("bdj_s"),o=[];s.innerHTML="";
+  if(jm==="d"){var ds=[];it.forEach(function(x){if(x.d&&ds.indexOf(x.d)<0)ds.push(x.d)});ds.sort().reverse();o=ds.map(function(d){return [d,fd(d)]})}
+  else{var zs=[];it.forEach(function(x){if(x.ds&&zs.indexOf(x.ds)<0)zs.push(x.ds)});zs.sort();o=zs.map(function(d){return [d,d]})}
+  o.forEach(function(a){var e=document.createElement("option");e.value=a[0];e.textContent=a[1];s.appendChild(e)});
+  $("bdj_i").textContent=o.length?"":"এখনো কোনো যাত্রা নেই (🛤️ যাত্রা চিপে আঁকো)।";
+  if(o.length)jShow()}
+ function jMode(m){
+  if(!window.LVjr)return;jm=m;$("bdj_d").classList.toggle("on",m==="d");$("bdj_z").classList.toggle("on",m==="z");$("bdj_r").style.display="flex";
+  $("bdj_i").textContent="লোড হচ্ছে…";LVjr.ensure(function(it){if(!it){$("bdj_i").textContent="যাত্রা লোড হয়নি";return}jFill()})}
+ $("bdj_d").onclick=function(){jMode("d")};$("bdj_z").onclick=function(){jMode("z")};
+ $("bdj_s").onchange=function(){jShow()};
+ function jList(){var v=$("bdj_s").value,it=LVjr.items();
+  return it.filter(function(x){return jm==="d"?x.d===v:x.ds===v}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.u||0)-(b.u||0)})}
+ function jClear(){jcur=[];jlab=[];var g=$("bdrt");if(g)g.innerHTML="";$("bdlb").innerHTML=""}
+ $("bdj_c").onclick=function(){jClear();jm="";$("bdj_r").style.display="none";$("bdj_d").classList.remove("on");$("bdj_z").classList.remove("on");$("bdj_i").textContent="";$("bdzr").onclick()};
+ $("bdj_p").onclick=function(){var l=jList();if(l.length)LVjr.play(l)};
+ function jShow(){
+  var l=jList(),G=window.LVgeo;if(!l.length||!G){jClear();return}
+  draw();$("bdj_i").textContent="লোড হচ্ছে…";var tok=jShow.t=(jShow.t||0)+1;
+  Promise.all(l.map(function(x){return LVjr.geo(x.id).then(function(p){p.title=x.t;p.km=x.km;return p})})).then(function(a){
+   if(tok!==jShow.t)return;jClear();var g=$("bdrt"),mn=[1e9,1e9],mx=[-1e9,-1e9],km=0,pts=0;
+   function ext(p){mn[0]=Math.min(mn[0],p[0]);mn[1]=Math.min(mn[1],p[1]);mx[0]=Math.max(mx[0],p[0]);mx[1]=Math.max(mx[1],p[1])}
+   a.forEach(function(p,ji){km+=p.km||0;var first=null;
+    p.segs.forEach(function(s){var m=LVjr.modes[s.m]||LVjr.modes.walk,d="";
+     s.c.forEach(function(c,i){var q=G.proj(c[1],c[0]);ext(q);pts++;d+=(i?"L":"M")+q[0].toFixed(2)+" "+q[1].toFixed(2);if(!first)first=q});
+     [["#fff",m.w+3,""],[m.c,m.w,m.da]].forEach(function(r){var e=document.createElementNS(jsvgNS,"path");e.setAttribute("d",d);e.setAttribute("fill","none");e.setAttribute("stroke",r[0]);e.setAttribute("stroke-width",r[1]);e.setAttribute("stroke-linecap","round");e.setAttribute("stroke-linejoin","round");e.setAttribute("vector-effect","non-scaling-stroke");if(r[2])e.setAttribute("stroke-dasharray",r[2]);g.appendChild(e)})});
+    if(first)jlab.push({p:first,t:"🏁 "+(p.title||"যাত্রা"),c:1});
+    p.stops.forEach(function(s){var q=G.proj(s.lat,s.lng);ext(q);jlab.push({p:q,t:"📍 "+s.n})})});
+   if(pts){var w=Math.max(mx[0]-mn[0],4),h=Math.max(mx[1]-mn[1],4),W=vb0[2],H=vb0[3],k=Math.max(w*1.9/W,h*1.9/H);
+    vb[2]=W*k;vb[3]=H*k;vb[0]=(mn[0]+mx[0])/2-vb[2]/2;vb[1]=(mn[1]+mx[1])/2-vb[3]/2;clampVB()}
+   var lb=$("bdlb");jlab.forEach(function(x){var e=document.createElement("div");e.className="jl2";e.textContent=x.t;lb.appendChild(e);x.e=e});
+   $("bdj_i").textContent=a.length+"টা যাত্রা · "+(km<1?Math.round(km*1000)+" মি":(Math.round(km*10)/10)+" কিমি");jPos()
+  }).catch(function(e){$("bdj_i").textContent="সমস্যা: "+(e.code||e.message)})}
+ function jPos(){
+  if(!jlab.length)return;var r=svg.getBoundingClientRect(),W=vb[2],H=vb[3],s=Math.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2,sh=0;
+  jlab.forEach(function(x){if(!x.e)return;var X=ox+(x.p[0]-vb[0])*s,Y=oy+(x.p[1]-vb[1])*s,out=X<-40||Y<-20||X>r.width+40||Y>r.height+20;x.e.style.display=out?"none":"";
+   x.e.style.transform="translate("+(X+6).toFixed(1)+"px,"+(Y-8).toFixed(1)+"px) translateY(-100%)"})}
+ window.__bdPos=jPos;
  setInterval(function(){if(sh.classList.contains("on")&&pn.offsetParent===null)closeSheet()},500);
  LV.onStart(function(){
   DB.doc("meta/trips").onSnapshot(function(s){

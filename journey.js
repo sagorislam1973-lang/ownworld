@@ -57,9 +57,9 @@
   '<div id="jr_l"></div><p class="note" id="jr_n"></p>';
  LV.panelChip($("mm"),$("mem"),"🛤️ যাত্রা",pn,function(){loadList()});
  function say(t){$("jr_n").textContent=t}
- function loadList(){
+ function loadList(cb){
   if(!DB)return;
-  DB.collection("journeys").orderBy("d","desc").limit(80).get().then(function(qs){var a=[];qs.forEach(function(d){var x=d.data();x.id=d.id;a.push(x)});items=a;loaded=true;err="";renderList()}).catch(function(e){err=e.code||"error";renderList()})}
+  DB.collection("journeys").orderBy("d","desc").limit(80).get().then(function(qs){var a=[];qs.forEach(function(d){var x=d.data();x.id=d.id;a.push(x)});items=a;loaded=true;err="";renderList();if(cb)cb(items)}).catch(function(e){err=e.code||"error";renderList();if(cb)cb(null)})}
  function renderList(){
   var sel=$("jr_fd"),cur=sel.value;sel.innerHTML='<option value="">সব জেলা</option>';
   var ds=[];items.forEach(function(x){if(x.ds&&ds.indexOf(x.ds)<0)ds.push(x.ds)});ds.sort();
@@ -389,4 +389,5 @@
    var recent=order.indexOf(i)>=order.length-2||pv.phase==="outro"||pv.phase==="done";s.lb.style.display=recent&&q.x>-60&&q.x<W()+60&&q.y>-30&&q.y<H()+30?"block":"none"})}
  window.addEventListener("resize",function(){if(pv.on)frame()});
  window.__jrnPlayer=function(){return pv};
+ window.LVjr={ensure:function(cb){loadList(cb)},geo:function(id){return geo(id).then(function(g){return parse(g.gj)})},play:function(list){playMany(list)},items:function(){return items},modes:MODES};
 })();
