@@ -46,7 +46,7 @@
   "#jpkn{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);font-family:'Tiro Bangla',serif;font-size:1.5rem;color:var(--rose);pointer-events:none;text-shadow:0 1px 4px var(--bg)}"+
   "#jpkx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--glass);color:var(--ink);border:2px solid var(--line)}"+
   "#jpkz{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:8px}#jpkz button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.1rem;background:var(--glass);color:var(--ink);border:2px solid var(--line)}"+
-  "#jov.jin{position:relative;inset:auto;z-index:0;height:min(72vh,560px);margin-top:10px;border:1px solid var(--line);border-radius:18px;touch-action:pan-y}#jov.jin #jx{display:none}#jzb{display:none;position:absolute;right:10px;bottom:22px;flex-direction:column;gap:8px;z-index:6}#jov.jin #jzb{display:flex}#jzb .jbt{position:static!important}"+
+  "#jov.jin{position:relative;inset:auto;z-index:0;height:min(72vh,560px);margin-top:10px;border:1px solid var(--line);border-radius:18px;touch-action:pan-y}#jov.jin #jx{display:none}#jov.jin.jcard{position:absolute;inset:0;height:auto;margin:0;border:0;border-radius:inherit;z-index:30}#jcb{position:absolute;left:8px;right:8px;top:8px;z-index:41;display:none;gap:6px}#jcb select{margin:0;flex:1;min-width:0;padding:7px 8px;background:var(--glass)}#jcb select:first-child{flex:none;width:92px}#jcb button{width:40px;height:40px;padding:0;flex:none;border-radius:50%}#jzb{display:none;position:absolute;right:10px;bottom:22px;flex-direction:column;gap:8px;z-index:6}#jov.jin #jzb{display:flex}#jzb .jbt{position:static!important}"+
   "@media (prefers-reduced-motion:reduce){.jl{animation:none}}";
  document.head.appendChild(st);
 
@@ -398,16 +398,41 @@
  function fs(){if(ov.classList.contains("jin")){ov.classList.remove("jin");document.body.appendChild(ov)}}
  function zoomBy(f){if(!pv.on)return;pv.zm=Math.max(.02,Math.min(40,(pv.zm||1)*f));if(pv.phase==="idle"||!pv.raf||pv.phase==="done")frame()}
  var zp={},zd=0;
+ ov.addEventListener("pointerdown",function(e){if(ov.classList.contains("jcard"))e.stopPropagation()},false);
  ov.addEventListener("pointerdown",function(e){if(!ov.classList.contains("jin")||(e.target.closest&&e.target.closest("button")))return;zp[e.pointerId]=[e.clientX,e.clientY];var k=Object.keys(zp);if(k.length===2)zd=Math.hypot(zp[k[0]][0]-zp[k[1]][0],zp[k[0]][1]-zp[k[1]][1]);try{ov.setPointerCapture(e.pointerId)}catch(x){}});
+ ov.addEventListener("pointermove",function(e){if(ov.classList.contains("jcard"))e.stopPropagation()},false);
  ov.addEventListener("pointermove",function(e){if(!zp[e.pointerId])return;zp[e.pointerId]=[e.clientX,e.clientY];var k=Object.keys(zp);if(k.length===2){var d=Math.hypot(zp[k[0]][0]-zp[k[1]][0],zp[k[0]][1]-zp[k[1]][1]);if(zd&&d)zoomBy(zd/d);zd=d}});
  function zu(e){delete zp[e.pointerId];zd=0}ov.addEventListener("pointerup",zu);ov.addEventListener("pointercancel",zu);
  ov.addEventListener("wheel",function(e){if(!ov.classList.contains("jin"))return;e.preventDefault();zoomBy(e.deltaY<0?.8:1.25)},{passive:false});
  var zb=el("div","");zb.id="jzb";zb.innerHTML='<button class="jbt" id="jzi" aria-label="বড় করো">＋</button><button class="jbt" id="jzo" aria-label="ছোট করো">－</button>';ov.appendChild(zb);
  $("jzi").onclick=function(){zoomBy(.6)};$("jzo").onclick=function(){zoomBy(1/.6)};
- function show(list,box){
+ function show(list,box,cardMode){
   return Promise.all(list.map(function(x){return geo(x.id).then(function(g){var p=parse(g.gj);p.title=x.t;return p})})).then(function(a){
-   box.appendChild(ov);ov.classList.add("jin");ov.style.display="block";startPlay(a,true)})}
+   box.appendChild(ov);ov.classList.add("jin");ov.classList.toggle("jcard",!!cardMode);ov.style.display="block";startPlay(a,true)})}
  function clearIn(){if(ov.classList.contains("jin")){pv.on=false;if(pv.raf)cancelAnimationFrame(pv.raf);ov.style.display="none";$("jt").innerHTML="";$("jlay").querySelectorAll(".js,.jl").forEach(function(e){e.remove()})}}
+
+ /* হোম-কার্ডের ম্যাপে 🛤️: দিন/জেলা বেছে ▶ চাপলে একই ম্যাপে যাত্রা চলে */
+ (function(){
+  var bar=null,cardEl=null,mode="d";
+  function build(){
+   cardEl=$("loccard");if(!cardEl||$("ljr"))return !!$("ljr");
+   var row=cardEl.querySelector(".lr");if(!row)return false;
+   var b=el("button","","🛤️");b.id="ljr";b.setAttribute("aria-label","যাত্রা দেখো");row.appendChild(b);
+   bar=el("div","");bar.id="jcb";bar.innerHTML='<select id="jcb_m" aria-label="বাছাই"><option value="d">📅 দিন</option><option value="z">📍 জেলা</option></select><select id="jcb_s" aria-label="বাছাই"></select><button id="jcb_x" aria-label="বন্ধ করো">✕</button>';
+   cardEl.appendChild(bar);
+   b.onclick=open;$("jcb_x").onclick=close;$("jcb_m").onchange=function(){mode=this.value;fill()};$("jcb_s").onchange=go;return true}
+  function open(){bar.style.display="flex";$("jcb_s").innerHTML="<option>লোড হচ্ছে…</option>";loadList(function(it){if(!it){$("jcb_s").innerHTML="<option>লোড হয়নি</option>";return}fill()})}
+  function close(){bar.style.display="none";clearIn();ov.classList.remove("jcard");ov.style.display="none"}
+  function fill(){var s=$("jcb_s"),o=[];s.innerHTML="";
+   if(mode==="d"){items.forEach(function(x){if(x.d&&!o.some(function(a){return a[0]===x.d}))o.push([x.d,fd(x.d)])});o.sort(function(a,b){return a[0]<b[0]?1:-1})}
+   else{items.forEach(function(x){if(x.ds&&!o.some(function(a){return a[0]===x.ds}))o.push([x.ds,x.ds])});o.sort()}
+   if(!o.length){s.innerHTML="<option>এখনো যাত্রা নেই</option>";clearIn();return}
+   o.forEach(function(a){var e=document.createElement("option");e.value=a[0];e.textContent=a[1];s.appendChild(e)});go()}
+  function go(){
+   var v=$("jcb_s").value,l=items.filter(function(x){return mode==="d"?x.d===v:x.ds===v}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.u||0)-(b.u||0)});
+   if(!l.length)return;show(l,cardEl,true).catch(function(e){toast("সমস্যা: "+(e.code||e.message))})}
+  var n=0,iv=setInterval(function(){if(build()||++n>600)clearInterval(iv)},1000);
+ })();
  window.addEventListener("resize",function(){if(pv.on)frame()});
  window.__jrnPlayer=function(){return pv};
  window.LVjr={ensure:function(cb){loadList(cb)},geo:function(id){return geo(id).then(function(g){return parse(g.gj)})},play:function(list){playMany(list)},items:function(){return items},modes:MODES,show:show,clear:clearIn};
