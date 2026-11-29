@@ -51,6 +51,7 @@
   rings().some(function(d){if(p[0]<d.bb[0]||p[0]>d.bb[2]||p[1]<d.bb[1]||p[1]>d.bb[3])return false;
    if(d.rs.some(function(r){return inRing(p[0],p[1],r)})){res=d.bn;return true}return false});
   dcache[key]=res;return res}
+ window.LVgeo={proj:proj,district:district};
  function places(){return Object.keys(Pl).map(function(k){var o=Pl[k];o.id=k;return o})}
  function nearPlace(pos){
   var best=null,bd=1e9;places().forEach(function(o){var d=km(pos.lat,pos.lng,o.lat,o.lng);if(d<(o.r||150)/1000&&d<bd){bd=d;best=o}});return best}

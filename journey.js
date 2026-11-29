@@ -1,331 +1,315 @@
-/* ===== 🧭 আমাদের জার্নি: ভ্রমণের অ্যানিমেটেড মানচিত্র (v2, ক্লিন ডট-ম্যাপ) =====
-   হোমের লোকেশন-কার্ডের মতো গোলাপি ডট-ম্যাপ। কোনো রাস্তার টাইল নেই, শুধু বাংলাদেশ, জেলা আর আমাদের রুট।
-   নিচে মাত্র দুটো বোতাম: ▶ প্লে, ＋ যোগ করো।
-   ▶ প্লে: “সব যাত্রা”, তারিখ ধরে (পুরো দিনের জার্নি), অথবা জেলা ধরে। ক্যামেরা জুম করে, লাইন আঁকে, আইকন চলে।
-     চলার সময় ছোট লেবেল (রিক্সা ভ্রমণ…)। হাঁটার সময় দুজনের আইকন (🚶‍♂️ নীল, 🚶‍♀️ গোলাপি)।
-     থামলে লেবেলে “থামলাম · কী করছি” দেখায়।
-   যোগ করো: ম্যাপে ট্যাপ করে রুট আঁকো (রিক্সা/বাস/অটো/হাঁটায় রাস্তা ধরে বসে, নৌকায় যেভাবে ট্যাপ করো)। কোথাও থামলে “থামলাম” চেপে লিখে রাখো।
-   ডেটা: meta/journeys = { j: { id: { nm, dt, s:[{m,p}], l:[{n,a,o,i}], by, t } } }
-     m = rk|bus|auto|walk|boat,  p = এনকোড করা রুট (polyline),  l = থামার জায়গা (i = কোন অংশের পরে থেমেছি)
-   (Firestore-এ নেস্টেড অ্যারে চলে না, তাই রুট টেক্সট। একটাই ডকুমেন্ট, সীমা ১ MB, সেভের সময় মাপা হয়।) */
+/* ===== 🛤️ আমাদের যাত্রা =====
+   দুটো আলাদা ম্যাপ, একই ভৌগোলিক স্থানাঙ্ক (longitude, latitude):
+   ১) রুট আঁকার ম্যাপ = আসল OpenStreetMap (রাস্তা, নদী, গলি) বা স্যাটেলাইট। এখানে ছুঁয়ে রুট আঁকা, বিন্দু টেনে সরানো, স্টপ বসানো, যানবাহন বাছা।
+   ২) দেখার/চালানোর ম্যাপ = নিজেদের আঁকা ডটেড বাংলাদেশ (bdmap.js), কোনো টাইল নয়। ক্যামেরা নিজে নিজে জুম করে রুট ধরে যায়।
+   দুটোর যোগসূত্র: location.js-এর window.LVgeo.proj, একই প্রজেকশন, তাই রুট ঠিক জায়গায় পড়ে।
+   ডেটা: journeys/{id} = { t(নাম), d(তারিখ), by, u, ds(শুরুর জেলা), km, ms(যানবাহনের তালিকা) }   (ছোট, তালিকার জন্য)
+         jgeo/{id}     = { gj(GeoJSON লেখা), nm, from, t }                                         (রুটের জ্যামিতি, খুললে তবেই লোড)
+   GeoJSON: প্রতি অংশ LineString { m:যানবাহন, a:বিন্দুগুলো, n:প্রতি জোড়ার পয়েন্ট সংখ্যা }, স্টপ Point { n:নাম }।
+   (Firestore নেস্টেড অ্যারে নেয় না, তাই GeoJSON লেখা আকারে রাখা।) ⬇️ চাপলে .geojson ফাইল নামানো যায়।
+   রাস্তা ধরে আঁকা (auto-snap): routing.openstreetmap.de-র ফ্রি সার্ভিস, না পেলে সোজা রেখা। নৌকা সবসময় নিজে আঁকা। */
 (function(){
- var M=window.BDMAP;if(!M||!window.LV)return;
- var K0=150,LON0=88.0,LAT1=26.7,CS=Math.cos(23.7*Math.PI/180);
- var BDB=[[20.55,87.95],[26.7,92.75]];
- /* যানবাহন: s=ছোট নাম (এডিটরে), n=চলার সময়ের লেবেল, e=আইকন, c=রং, prof=রাউটিং, v=গড় গতি (অ্যানিমেশনের সময় ঠিক করতে) */
- var MODES={
-  rk:{s:"রিক্সা",n:"রিক্সা ভ্রমণ",e:"🛺",c:"#F5A524",prof:"bike",v:350},
-  bus:{s:"বাস",n:"বাস ভ্রমণ",e:"🚌",c:"#E0356B",prof:"car",v:2200},
-  auto:{s:"অটো",n:"অটো ভ্রমণ",e:"🚐",c:"#16A37F",prof:"car",v:1200},
-  walk:{s:"হাঁটা",n:"হাঁটছি",e:"🚶",c:"#7C5CFF",prof:"foot",v:70,dash:"1 9"},
-  boat:{s:"নৌকা",n:"নৌকা ভ্রমণ",e:"⛵",c:"#1E88E5",prof:null,v:600,dash:"10 9"}
- };
- var MORD=["rk","bus","auto","walk","boat"];
- var RT={car:"https://routing.openstreetmap.de/routed-car/route/v1/driving/",bike:"https://routing.openstreetmap.de/routed-bike/route/v1/driving/",foot:"https://routing.openstreetmap.de/routed-foot/route/v1/driving/"};
+ var M=window.BDMAP,G=window.LVgeo;if(!M||!G)return;
+ var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ var MODES={walk:{e:"🚶",n:"হাঁটা",c:"#e0356b",da:"1 7",w:3.4,prof:"foot",sp:1.3},
+  rick:{e:"🚲",n:"রিকশা",c:"#d9822b",da:"7 5",w:3,prof:"bike",sp:1},
+  auto:{e:"🛺",n:"অটো",c:"#2a9d8f",da:"12 4",w:3,prof:"car",sp:.95},
+  bus:{e:"🚌",n:"বাস",c:"#2563eb",da:"",w:3.6,prof:"car",sp:.8},
+  boat:{e:"⛴️",n:"নৌকা/লঞ্চ",c:"#0e7490",da:"2 5 9 5",w:3,prof:null,sp:1.1}};
+ var MORD=["walk","rick","auto","bus","boat"];
+ var items=[],loaded=false,err="",fDist="",fDate="";
+ function el(tag,cls,t){var x=document.createElement(tag);if(cls)x.className=cls;if(t!=null)x.textContent=t;return x}
+ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function hv(a,b,c,e){var R=6371,r=Math.PI/180,x=(c-a)*r,y=(e-b)*r,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a*r)*Math.cos(c*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(h))}
+ function r5(x){return Math.round(x*1e5)/1e5}
+ function kmTxt(k){return k<1?bn(Math.round(k*1000/10)*10)+" মি":bn(Math.round(k*10)/10)+" কিমি"}
+ function today(){return LV.day()}
 
- function g(i){return document.getElementById(i)}
- function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
- function nb(n){return typeof bn==="function"?bn(n):String(n)}
- function fdt(s){try{return typeof fd==="function"?fd(s):s}catch(e){return s}}
- function hv(a,b){var R=6371000,r=Math.PI/180,x=(b[0]-a[0])*r,y=(b[1]-a[1])*r,h=Math.sin(x/2)*Math.sin(x/2)+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(y/2)*Math.sin(y/2);return 2*R*Math.asin(Math.sqrt(h))}
- function stTxt(s){return s.n?"থামলাম · "+s.n:"থামলাম"}
-
- /* ---------- রুট এনকোড/ডিকোড (Google polyline, ১e-৫ ডিগ্রি ≈ ১ মিটার) ---------- */
- function e1(v){v=v<0?~(v<<1):(v<<1);var s="";while(v>=32){s+=String.fromCharCode((32|(v&31))+63);v>>=5}return s+String.fromCharCode(v+63)}
- function enc(pts){var o="",a0=0,b0=0;pts.forEach(function(p){var a=Math.round(p[0]*1e5),b=Math.round(p[1]*1e5);o+=e1(a-a0)+e1(b-b0);a0=a;b0=b});return o}
- function dec(s){var i=0,la=0,ln=0,o=[],r,sh,b;while(i<s.length){r=0;sh=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32&&i<s.length);la+=(r&1)?~(r>>1):(r>>1);
-   r=0;sh=0;do{b=s.charCodeAt(i++)-63;r|=(b&31)<<sh;sh+=5}while(b>=32&&i<s.length);ln+=(r&1)?~(r>>1):(r>>1);o.push([la/1e5,ln/1e5])}return o}
- function pd(p,a,b){var x=b[1]-a[1],y=b[0]-a[0],l=x*x+y*y;if(!l)return Math.hypot(p[1]-a[1],p[0]-a[0]);var t=Math.max(0,Math.min(1,((p[1]-a[1])*x+(p[0]-a[0])*y)/l));return Math.hypot(p[1]-a[1]-t*x,p[0]-a[0]-t*y)}
- function dp(pts,tol){if(pts.length<3)return pts.slice();var keep=new Uint8Array(pts.length),st=[[0,pts.length-1]];keep[0]=1;keep[pts.length-1]=1;
-  while(st.length){var s=st.pop(),a=pts[s[0]],b=pts[s[1]],mx=0,ix=-1;for(var i=s[0]+1;i<s[1];i++){var d=pd(pts[i],a,b);if(d>mx){mx=d;ix=i}}
-   if(mx>tol&&ix>0){keep[ix]=1;st.push([s[0],ix],[ix,s[1]])}}
-  return pts.filter(function(_,i){return keep[i]})}
- function bbox(pts){var b=[90,180,-90,-180];pts.forEach(function(p){if(p[0]<b[0])b[0]=p[0];if(p[1]<b[1])b[1]=p[1];if(p[0]>b[2])b[2]=p[0];if(p[1]>b[3])b[3]=p[1]});return[[b[0],b[1]],[b[2],b[3]]]}
- function mrg(a,b){return a?[[Math.min(a[0][0],b[0][0]),Math.min(a[0][1],b[0][1])],[Math.max(a[1][0],b[1][0]),Math.max(a[1][1],b[1][1])]]:b}
-
- /* ---------- জেলা (bdmap.js-এর আকার, জেলা চেনা ও আঁকার জন্য) ---------- */
- var D={},DK=[];
- M.d.forEach(function(r){var rings=[],bb=[1e9,1e9,-1e9,-1e9];
-  String(r[4]).split("M").forEach(function(sg){sg=sg.replace(/Z/g,"").trim();if(!sg)return;
-   var ring=sg.split("L").map(function(q){var a=q.trim().split(/[ ,]+/);return[+a[0],+a[1]]}).filter(function(a){return !isNaN(a[0])&&!isNaN(a[1])});
-   if(ring.length>2){rings.push(ring);ring.forEach(function(p){if(p[0]<bb[0])bb[0]=p[0];if(p[1]<bb[1])bb[1]=p[1];if(p[0]>bb[2])bb[2]=p[0];if(p[1]>bb[3])bb[3]=p[1]})}});
-  D[r[0]]={k:r[0],bn:r[2],rings:rings,bb:bb};DK.push(r[0])});
- function inRing(x,y,r){var c=false;for(var i=0,j=r.length-1;i<r.length;j=i++){var xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
- function distOf(lat,lng){var x=(lng-LON0)*CS*K0,y=(LAT1-lat)*K0;
-  for(var k=0;k<DK.length;k++){var d=D[DK[k]],b=d.bb;if(x<b[0]||x>b[2]||y<b[1]||y>b[3])continue;for(var i=0;i<d.rings.length;i++)if(inRing(x,y,d.rings[i]))return d.k}return null}
-
- /* ---------- ডেটা ---------- */
- var J={},PJ={},demoOn=false,err="",ld=false,map=null;
- function demoJ(){
-  function S(m,a){return{m:m,p:enc(a)}}
-  return{demo:1,nm:"নমুনা যাত্রা",dt:LV.day(),t:0,
-   s:[S("rk",[[24.3636,88.6241],[24.3668,88.6180],[24.3690,88.6150],[24.3722,88.6090],[24.3745,88.6042]]),
-      S("bus",[[24.3745,88.6042],[24.3850,88.7200],[24.4040,88.9000],[24.4100,88.9800],[24.4250,89.2500],[24.4500,89.4500],[24.4534,89.7006]]),
-      S("boat",[[24.4534,89.7006],[24.4480,89.7400],[24.4360,89.7750],[24.4150,89.8050]]),
-      S("walk",[[24.4150,89.8050],[24.4120,89.8100],[24.4090,89.8120],[24.4060,89.8180]])],
-   l:[{n:"বাসের অপেক্ষা",a:24.3745,o:88.6042,i:1},{n:"ঘাটে চা খেলাম",a:24.4534,o:89.7006,i:2},{n:"পৌঁছে গেলাম",a:24.4060,o:89.8180,i:4}]}}
- function parseJ(id,j){var segs=[],bb=null,tot=0,ds={};
-  (j.s||[]).forEach(function(s){var pts=dec(s.p||"");if(pts.length<2)return;var cum=[0],l=0,m=MODES[s.m]?s.m:"bus";
-   for(var i=1;i<pts.length;i++){l+=hv(pts[i-1],pts[i]);cum.push(l)}
-   var b=bbox(pts);bb=mrg(bb,b);tot+=l;
-   var step=Math.max(1,Math.floor(pts.length/80));for(var q=0;q<pts.length;q+=step){var k=distOf(pts[q][0],pts[q][1]);if(k)ds[k]=1}
-   var e=pts[pts.length-1],k2=distOf(e[0],e[1]);if(k2)ds[k2]=1;
-   segs.push({m:m,pts:pts,cum:cum,len:l,bb:b,dur:Math.max(3,Math.min(9,l/MODES[m].v))})});
-  var stops=(j.l||[]).filter(function(x){return typeof x.a==="number"&&typeof x.o==="number"}).map(function(x){return{n:x.n||"",a:x.a,o:x.o,i:Math.max(0,Math.min(segs.length,x.i|0))}});
-  return{id:id,nm:j.nm||"যাত্রা",dt:j.dt||"",t:j.t||0,segs:segs,len:tot,bb:bb,ds:Object.keys(ds),stops:stops,demo:j.demo}}
- function reparse(){PJ={};Object.keys(J).forEach(function(id){PJ[id]=parseJ(id,J[id])});if(demoOn)PJ.demo=parseJ("demo",demoJ())}
- function real(){return Object.keys(PJ).filter(function(i){return !PJ[i].demo&&PJ[i].segs.length}).map(function(i){return PJ[i]})}
- function chron(a){return a.slice().sort(function(x,y){return (x.dt||"").localeCompare(y.dt||"")||x.t-y.t})}
- function visited(){var v={};real().forEach(function(j){j.ds.forEach(function(k){v[k]=1})});return v}
-
- /* ---------- স্টাইল ---------- */
  var st=document.createElement("style");
- st.textContent="#gjn .jh{text-align:center}#gjn .jn{font-family:'Tiro Bangla',serif;font-size:2.1rem;line-height:1.15;background:linear-gradient(90deg,var(--rose),var(--gold),#7C5CFF);-webkit-background-clip:text;background-clip:text;color:transparent}"+
-  "#jmw{position:relative;border-radius:28px;overflow:hidden;border:1px solid var(--line);box-shadow:0 12px 34px rgba(224,53,107,.16);margin-top:12px}"+
-  "#jmap{height:min(68vh,560px);z-index:0;isolation:isolate;background:radial-gradient(90% 60% at 12% 95%,rgba(255,196,150,.38),transparent 65%),radial-gradient(80% 55% at 88% 8%,rgba(255,255,255,.65),transparent 65%),linear-gradient(165deg,var(--bg),var(--bg2))}"+
-  "#jmap .jd{fill:url(#jdt);fill-opacity:1;stroke:#fff;stroke-opacity:.9;stroke-width:.8px;transition:fill .5s}"+
-  "#jmap .jd.v{fill:url(#jgv);fill-opacity:.88}#jmap .jd2{fill:url(#jdw);fill-opacity:1;stroke:none}"+
-  "#jmap .jdl{background:transparent;border:0;box-shadow:none;color:#4A1530;font-weight:700;font-size:.78rem;text-shadow:0 0 5px #fff,0 0 5px #fff;transition:opacity .3s}#jmap .jdl:before{display:none}"+
-  "#jmap.znear .jdl{opacity:0}#jmap.zfar .jlb{opacity:0}#jmap .jtp{border-radius:999px;font-weight:600;padding:3px 10px}"+
-  ".jlbw{width:0!important;height:0!important}.jlb{position:absolute;transform:translate(-50%,-140%);white-space:nowrap;background:rgba(255,255,255,.95);color:#4A1530;border-radius:999px;padding:2px 9px;font-size:.7rem;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.2);transition:opacity .3s}"+
-  ".jmk{width:0!important;height:0!important}.jmo{position:absolute;left:0;top:0;transform:translate(-50%,-50%)}"+
-  ".jml{position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);white-space:nowrap;background:rgba(255,255,255,.96);color:#4A1530;border-radius:999px;padding:2px 10px;font-size:.7rem;font-weight:600;box-shadow:0 3px 10px rgba(0,0,0,.22)}"+
-  ".jmo.st .jml{border:1.5px solid var(--rose)}"+
-  ".jv{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;font-size:20px;box-shadow:0 5px 14px rgba(0,0,0,.3),0 0 0 3px var(--jc)}"+
-  ".jw{display:flex}.jw span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#fff;font-size:17px;box-shadow:0 4px 12px rgba(0,0,0,.28),0 0 0 3px var(--jc)}.jw span+span{margin-left:-7px}"+
-  "@media (prefers-reduced-motion:no-preference){.jmo:not(.st) .jv,.jmo:not(.st) .jw span{animation:jbob .6s ease-in-out infinite alternate}.jmo:not(.st) .jw span+span{animation-delay:.3s}}@keyframes jbob{from{transform:translateY(0)}to{transform:translateY(-3px)}}"+
-  "#jdc{position:absolute;left:12px;top:12px;z-index:5;max-width:70%;background:rgba(255,255,255,.9);color:#4A1530;border-radius:999px;padding:4px 12px;font-size:.76rem;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.15);opacity:0;transition:opacity .3s;pointer-events:none}#jdc.on{opacity:1}"+
-  "#jctl{position:absolute;left:12px;bottom:12px;z-index:5;display:flex;flex-direction:column;gap:8px}#jctl button{width:42px;height:42px;padding:0;border-radius:50%;font-size:1.25rem;line-height:1;background:var(--glass);border:1px solid var(--line);color:var(--ink);box-shadow:0 4px 12px rgba(224,53,107,.18)}"+
-  "#jbar{display:flex;gap:10px;margin-top:12px}#jbar button{flex:1;border-radius:999px;padding:12px 10px;font-size:1rem}#jpl{color:#fff;border:0;background:linear-gradient(90deg,var(--rose),#F5A524,#7C5CFF)}"+
-  "#jbk{position:fixed;inset:0;z-index:24;background:rgba(0,0,0,.3);display:none}#jbk.on{display:block}"+
-  "#jsh{position:fixed;left:0;right:0;bottom:0;z-index:25;display:none;max-height:75vh;overflow-y:auto;background:var(--bg);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.25);padding:16px 16px calc(env(safe-area-inset-bottom,0px) + 18px)}#jsh.on{display:block}#jsh .jsc{max-width:480px;margin:0 auto}"+
-  "#jsh h4{margin:14px 0 6px;font-weight:600;color:var(--soft);font-size:.9rem}#jsh .jrow{display:flex;flex-wrap:wrap;gap:8px}#jsh details{margin-top:16px}#jsh summary{color:var(--soft);cursor:pointer}"+
-  ".jer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.jer small{color:var(--soft)}.jer button{width:auto;padding:5px 11px;border-radius:10px}"+
-  "#jed{border:1px solid var(--line);border-radius:18px;padding:12px;margin-top:12px;background:var(--glass);display:none}#jed.on{display:block}"+
-  ".jf{width:100%;border:1.5px solid var(--line);background:var(--glass);color:var(--ink);border-radius:12px;padding:9px 12px;font:inherit;margin:4px 0}"+
-  "#jed .jrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#jed .jrow button{width:auto;padding:6px 13px;border-radius:12px}";
+ st.textContent=".jrow{border:1px solid var(--line);border-radius:14px;padding:9px 12px;margin:6px 0;background:var(--glass)}.jrow b{font-size:.98rem}.jrow small{color:var(--soft);display:block}"+
+  ".jrb{display:flex;gap:6px;margin-top:6px}.jrb button{width:auto;flex:1;padding:6px 0;font-size:.95rem}.jdt{display:flex;justify-content:space-between;align-items:center;margin:12px 0 2px;color:var(--soft);font-size:.85rem}.jdt button{width:auto;padding:3px 12px;font-size:.8rem}"+
+  "#jov{position:fixed;inset:0;z-index:30;display:none;background:linear-gradient(160deg,var(--bg),var(--bg2));touch-action:none;overflow:hidden}"+
+  "#jbox{position:absolute;inset:0;background-image:radial-gradient(var(--line) 1.1px,transparent 1.2px);background-size:22px 22px}"+
+  "#jsvg{position:absolute;inset:0;width:100%;height:100%}#jsvg .jc path{stroke:var(--bg);stroke-width:.5;vector-effect:non-scaling-stroke;fill:url(#jpat)}#jsvg .jb path{fill:var(--rose);fill-opacity:.06;stroke:none}"+
+  "#jsvg .jt path{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}"+
+  "#jlay{position:absolute;inset:0;pointer-events:none;overflow:hidden}"+
+  ".jv{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;border:2px solid #b5174f;display:none;align-items:center;justify-content:center;font-size:15px;box-shadow:0 4px 12px rgba(0,0,0,.28);z-index:3}"+
+  ".js{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:#b5174f;border:2px solid #fff;box-sizing:content-box;z-index:2}"+
+  ".jl{position:absolute;transform:translate(10px,-110%);white-space:nowrap;background:var(--glass);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:10px;padding:2px 9px;font-size:.74rem;box-shadow:0 6px 14px -8px rgba(0,0,0,.4);z-index:4;animation:jfi .5s ease}@keyframes jfi{from{opacity:0;transform:translate(10px,-90%)}to{opacity:1;transform:translate(10px,-110%)}}"+
+  "#jov button.jbt{position:absolute;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--glass);color:var(--ink);border:2px solid var(--line);box-shadow:0 6px 16px -8px rgba(0,0,0,.45);z-index:6}"+
+  "#jx{top:calc(env(safe-area-inset-top,0px) + 12px);left:12px}#jpl{bottom:calc(env(safe-area-inset-bottom,0px) + 22px);left:50%;transform:translateX(-50%);width:54px!important;height:54px!important}"+
+  "#jed{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column}"+
+  "#jed .jh{background:var(--glass);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;display:flex;flex-direction:column;gap:6px}.jh .r{display:flex;gap:6px;align-items:center}.jh input{margin:0;flex:1;min-width:0;padding:7px 10px}.jh button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.05rem;flex:none;background:var(--glass);color:var(--ink);border:2px solid var(--line);box-shadow:none}.jh button.on{border-color:var(--rose);background:rgba(224,53,107,.14)}"+
+  "#jmap{flex:1;z-index:0}.jan{background:#fff;border:3px solid var(--c);border-radius:50%;box-sizing:border-box;box-shadow:0 1px 5px rgba(0,0,0,.4)}.jsm{background:none;border:0;font-size:1.3rem;line-height:1;white-space:nowrap}.jsm small{display:block;font-size:.68rem;background:rgba(255,255,255,.92);color:#333;border-radius:6px;padding:0 5px}"+
+  "@media (prefers-reduced-motion:reduce){.jl{animation:none}}";
  document.head.appendChild(st);
- var defs=document.createElementNS("http://www.w3.org/2000/svg","svg");defs.setAttribute("width","0");defs.setAttribute("height","0");defs.setAttribute("style","position:absolute");defs.setAttribute("aria-hidden","true");
- defs.innerHTML='<defs><linearGradient id="jgv" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7BA6"/><stop offset=".55" stop-color="#F5A524"/><stop offset="1" stop-color="#7C5CFF"/></linearGradient>'+
-  '<pattern id="jdt" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="rgba(255,255,255,.4)"/><circle cx="3.5" cy="3.5" r="1.5" fill="rgba(224,53,107,.62)"/></pattern>'+
-  '<pattern id="jdw" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="3.5" cy="3.5" r="1.4" fill="rgba(255,255,255,.85)"/></pattern></defs>';
- document.body.appendChild(defs);
 
- /* ---------- প্যানেল ---------- */
- var pn=LV.el("div","panel card");pn.id="gjn";
- pn.innerHTML='<div class="jh"><div class="jn" id="jnn">০/৬৪ জেলা</div><div class="hint" id="jns"></div></div>'+
-  '<div id="jmw"><div id="jmap"></div><div id="jdc"></div><div id="jctl"><button id="jzi" aria-label="বড় করো">＋</button><button id="jzo" aria-label="ছোট করো">－</button></div></div>'+
-  '<div id="jbar"><button id="jpl">▶ প্লে</button><button id="jad" class="ghost">＋ যোগ করো</button></div>'+
-  '<div id="jed"></div><p class="note" id="jnt"></p>';
- LV.panelChip(g("mm"),g("mem"),"🧭 আমাদের জার্নি",pn,function(){open()});
- var bk=LV.el("div","");bk.id="jbk";var sh=LV.el("div","");sh.id="jsh";document.body.appendChild(bk);document.body.appendChild(sh);
- function say(t){g("jnt").textContent=t||""}
+ /* ======================= তালিকা (স্মৃতি ট্যাব) ======================= */
+ var pn=el("div","panel card");pn.id="jrpn";
+ pn.innerHTML='<div class="serif" style="text-align:center;font-size:1.2rem">🛤️ আমাদের যাত্রা</div>'+
+  '<button id="jr_new" style="margin:10px 0 6px">➕ নতুন যাত্রা আঁকো</button>'+
+  '<div style="display:flex;gap:6px"><select id="jr_fd" aria-label="জেলা"><option value="">সব জেলা</option></select><input type="date" id="jr_ft" aria-label="তারিখ" style="margin:0"></div>'+
+  '<div id="jr_l"></div><p class="note" id="jr_n"></p>';
+ LV.panelChip($("mm"),$("mem"),"🛤️ যাত্রা",pn,function(){loadList()});
+ function say(t){$("jr_n").textContent=t}
+ function loadList(){
+  if(!DB)return;
+  DB.collection("journeys").orderBy("d","desc").limit(80).get().then(function(qs){var a=[];qs.forEach(function(d){var x=d.data();x.id=d.id;a.push(x)});items=a;loaded=true;err="";renderList()}).catch(function(e){err=e.code||"error";renderList()})}
+ function renderList(){
+  var sel=$("jr_fd"),cur=sel.value;sel.innerHTML='<option value="">সব জেলা</option>';
+  var ds=[];items.forEach(function(x){if(x.ds&&ds.indexOf(x.ds)<0)ds.push(x.ds)});ds.sort();
+  ds.forEach(function(d){var o=document.createElement("option");o.value=d;o.textContent=d;sel.appendChild(o)});sel.value=ds.indexOf(cur)>=0?cur:"";fDist=sel.value;fDate=$("jr_ft").value;
+  var l=$("jr_l");l.innerHTML="";
+  if(err){l.appendChild(el("p","hint","সমস্যা: "+err));return}
+  if(!loaded){l.appendChild(el("p","hint","লোড হচ্ছে…"));return}
+  var list=items.filter(function(x){return (!fDist||x.ds===fDist)&&(!fDate||x.d===fDate)});
+  if(!list.length){l.appendChild(el("p","hint",items.length?"এই বাছাইয়ে কিছু নেই":"এখনো কোনো যাত্রা নেই। ➕ চেপে প্রথমটা আঁকো।"));return}
+  if(fDist&&list.length>1){var pd=el("button","ghost","▶ "+fDist+"-এর সব যাত্রা");pd.style.marginTop="8px";pd.onclick=function(){playMany(list.slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.u||0)-(b.u||0)}))};l.appendChild(pd)}
+  var cd="";
+  list.forEach(function(x){
+   if(x.d!==cd){cd=x.d;var same=list.filter(function(y){return y.d===cd});var h=el("div","jdt");h.appendChild(el("span","",fd(cd)));
+    if(same.length>1){var b=el("button","ghost","▶ পুরো দিন");b.onclick=function(){playMany(same.slice().sort(function(a,b){return (a.u||0)-(b.u||0)}))};h.appendChild(b)}l.appendChild(h)}
+   var r=el("div","jrow");r.appendChild(el("b","",x.t||"যাত্রা"));
+   r.appendChild(el("small","",(x.ds?x.ds+" · ":"")+kmTxt(x.km||0)+" · "+(x.ms||[]).map(function(m){return MODES[m]?MODES[m].e:""}).join(" ")));
+   var bs=el("div","jrb");
+   [["▶","চালাও",function(){playMany([x])}],["✏️","বদলাও",function(){editJ(x)}],["⬇️","GeoJSON নামাও",function(){dl(x)}],["🗑️","মুছো",function(){del(x)}]].forEach(function(a){var b=el("button","ghost",a[0]);b.setAttribute("aria-label",a[1]);b.onclick=a[2];bs.appendChild(b)});
+   r.appendChild(bs);l.appendChild(r)})}
+ $("jr_fd").onchange=renderList;$("jr_ft").onchange=renderList;
+ function geo(id){return DB.doc("jgeo/"+id).get().then(function(s){if(!s.exists)throw new Error("রুট পাওয়া যায়নি");return s.data()})}
+ function parse(gj){
+  var fc=JSON.parse(gj),segs=[],stops=[];
+  (fc.features||[]).forEach(function(f){var g=f.geometry,p=f.properties||{};
+   if(g.type==="LineString")segs.push({m:MODES[p.m]?p.m:"walk",c:g.coordinates,a:p.a,n:p.n});
+   else if(g.type==="Point")stops.push({n:p.n||"",lng:g.coordinates[0],lat:g.coordinates[1]})});
+  return {segs:segs,stops:stops}}
+ function playMany(list){
+  say("লোড হচ্ছে…");
+  Promise.all(list.map(function(x){return geo(x.id).then(function(g){var p=parse(g.gj);p.title=x.t;return p})})).then(function(a){say("");startPlay(a)}).catch(function(e){say("সমস্যা: "+(e.code||e.message))})}
+ function dl(x){geo(x.id).then(function(g){LV.download((x.t||"journey").replace(/[^\wঀ-৿-]+/g,"_")+".geojson",g.gj,"application/geo+json")}).catch(function(e){say("সমস্যা: "+(e.code||e.message))})}
+ function del(x){
+  if(!confirm("“"+(x.t||"যাত্রা")+"” চিরতরে মুছবে?"))return;
+  DB.doc("jgeo/"+x.id).delete().then(function(){return DB.doc("journeys/"+x.id).delete()}).then(function(){loadList()}).catch(function(e){say("সমস্যা: "+e.code)})}
+ $("jr_new").onclick=function(){openEditor(null)};
+ function editJ(x){
+  say("লোড হচ্ছে…");
+  geo(x.id).then(function(g){say("");var p=parse(g.gj);
+   var segs=p.segs.map(function(s){var a=(s.a||[[s.c[0][0],s.c[0][1]],[s.c[s.c.length-1][0],s.c[s.c.length-1][1]]]).map(function(q){return [q[1],q[0]]});
+    var gs=[];if(s.n&&s.n.length===a.length-1){var o=0;s.n.forEach(function(k,i){gs.push(i?s.c.slice(o-1,o+k-1):s.c.slice(o,o+k));o+=i?k-1:k})}else gs=[s.c];
+    return {m:s.m,a:a,g:gs}});
+   openEditor({id:x.id,title:x.t,date:x.d,segs:segs,stops:p.stops})}).catch(function(e){say("সমস্যা: "+(e.code||e.message))})}
 
- /* ---------- Leaflet লোড (location.js এর মতোই cdnjs; একবারই) ---------- */
+ /* ======================= রুট আঁকার এডিটর (আসল ম্যাপ) ======================= */
+ var ed=null,map=null,lay=[],busy=false,mode="walk",snap=true,stopMode=false,sat=false,tOsm,tSat,tLab;
+ try{sat=localStorage.getItem("locSat")==="1"}catch(e){}
+ var eo=el("div","");eo.id="jed";
+ eo.innerHTML='<div class="jh"><div class="r"><button id="jed_x" aria-label="বন্ধ করো">←</button><input type="text" id="jed_t" maxlength="40" placeholder="যাত্রার নাম" aria-label="যাত্রার নাম"><input type="date" id="jed_d" aria-label="তারিখ" style="flex:none;width:140px"><button id="jed_s" aria-label="সেভ করো">💾</button></div>'+
+  '<div class="r" id="jed_m"></div><div class="r"><input type="search" id="jed_q" placeholder="🔍 জায়গা খোঁজো" aria-label="জায়গা খোঁজো"><button id="jed_sn" aria-label="রাস্তা ধরে আঁকো">🛣️</button><button id="jed_st" aria-label="স্টপ বসাও">📍</button><button id="jed_u" aria-label="শেষ বিন্দু মোছো">↩️</button><button id="jed_sat" aria-label="স্যাটেলাইট">🛰️</button></div></div><div id="jmap"></div>';
+ document.body.appendChild(eo);
+ var mb=$("jed_m");
+ MORD.forEach(function(k){var b=el("button","",MODES[k].e);b.dataset.m=k;b.setAttribute("aria-label",MODES[k].n);b.title=MODES[k].n;b.onclick=function(){mode=k;modeUI()};mb.appendChild(b)});
+ function modeUI(){
+  [].forEach.call(mb.children,function(b){b.classList.toggle("on",b.dataset.m===mode)});
+  $("jed_sn").classList.toggle("on",snap&&!!MODES[mode].prof);$("jed_sn").style.opacity=MODES[mode].prof?"1":".4";
+  $("jed_st").classList.toggle("on",stopMode);$("jed_sat").classList.toggle("on",sat)}
+ $("jed_sn").onclick=function(){snap=!snap;modeUI();toast(snap?"রাস্তা ধরে আঁকবে":"নিজে যেমন ছোঁবে তেমন")};
+ $("jed_st").onclick=function(){stopMode=!stopMode;modeUI();if(stopMode)toast("ম্যাপে স্টপের জায়গা ছোঁও")};
+ $("jed_sat").onclick=function(){sat=!sat;try{localStorage.setItem("locSat",sat?"1":"0")}catch(e){}applyBase();modeUI()};
  function loadL(cb){
   if(window.L){cb(null);return}
-  if(!document.querySelector('script[src*="leaflet"]')){
-   var c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
-   var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";document.head.appendChild(s)}
-  var n=0,t=setInterval(function(){if(window.L){clearInterval(t);cb(null)}else if(++n>80){clearInterval(t);cb(true)}},150)}
-
- var rg=null,pg=null,eg=null,DL={},DV={},loading=false;
- function open(){
-  if(map){setTimeout(function(){map.invalidateSize();zfx()},60);refresh();return}
-  if(loading)return;loading=true;say("ম্যাপ আসছে…");
-  loadL(function(e){loading=false;if(e||!window.L){say("ম্যাপ লোড হয়নি। ইন্টারনেট দেখে আবার চাপো।");return}say("");build();refresh()})}
-
+  var c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
+  var s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js";s.onload=function(){cb(null)};s.onerror=function(){cb(true)};document.head.appendChild(s)}
+ function applyBase(){
+  if(!map||!tOsm)return;[tOsm,tSat,tLab].forEach(function(t){try{map.removeLayer(t)}catch(e){}});
+  if(sat){tSat.addTo(map);tLab.addTo(map)}else tOsm.addTo(map)}
+ function openEditor(j){
+  ed=j||{id:null,title:"",date:today(),segs:[],stops:[]};mode="walk";stopMode=false;busy=false;
+  $("jed_t").value=ed.title||"";$("jed_d").value=ed.date||today();$("jed_d").max=today();eo.style.display="flex";modeUI();
+  loadL(function(e){if(e){toast("ম্যাপ লোড হয়নি, ইন্টারনেট দেখো");return}build()})}
+ function closeEditor(){
+  if(ed&&(ed.segs.length||ed.stops.length)&&!confirm("সেভ না করে বের হবে?"))return;
+  eo.style.display="none";if(map){map.remove();map=null;lay=[]}ed=null}
+ $("jed_x").onclick=closeEditor;
  function build(){
-  map=L.map("jmap",{zoomControl:false,attributionControl:false,minZoom:6,maxZoom:17,zoomSnap:.25,zoomDelta:.5,maxBounds:[[19.5,86.8],[27.6,93.9]],maxBoundsViscosity:.7});
-  map.createPane("jd").style.zIndex=350;map.createPane("jd2").style.zIndex=355;map.createPane("jg").style.zIndex=440;map.createPane("jr").style.zIndex=450;
-  /* ডট-কাগজ: ম্যাপের সাথে সরে, প্রতি ৩২px এ একটা বিন্দু */
-  var col=(getComputedStyle(document.documentElement).getPropertyValue("--rose")||"#E0356B").trim()||"#E0356B";
-  var Dots=L.GridLayer.extend({createTile:function(){var t=document.createElement("canvas"),s=this.getTileSize();t.width=s.x;t.height=s.y;var x=t.getContext("2d");x.fillStyle=col;x.globalAlpha=.2;
-   for(var i=16;i<s.x;i+=32)for(var j=16;j<s.y;j+=32){x.beginPath();x.arc(i,j,1.5,0,6.2832);x.fill()}return t}});
-  new Dots({tileSize:256,updateWhenZooming:false}).addTo(map);
-  DK.forEach(function(k){var d=D[k];
-   var ll=d.rings.map(function(r){return[r.map(function(p){return[LAT1-p[1]/K0,p[0]/(CS*K0)+LON0]})]});
-   var pl=L.polygon(ll,{pane:"jd",className:"jd",smoothFactor:1.3,interactive:false}).addTo(map);pl._jll=ll;DL[k]=pl});
-  rg=L.layerGroup().addTo(map);pg=L.layerGroup().addTo(map);eg=L.layerGroup().addTo(map);
-  map.fitBounds(BDB,{animate:false});
-  map.on("zoomend",zfx);map.on("click",onClick);zfx();
-  g("jmap").addEventListener("pointerdown",function(){if(P.act)P.free=true});
-  setTimeout(function(){map.invalidateSize();map.fitBounds(BDB,{animate:false});zfx()},80)}
- function zfx(){if(!map)return;var z=map.getZoom(),e=g("jmap");e.classList.toggle("zfar",z<9.5);e.classList.toggle("znear",z>9.5)}
- function fitB(bb,o){o=o||{};if(!map||!bb)return;map.flyToBounds(bb,{padding:o.padding||[50,50],maxZoom:o.maxZoom||15,duration:o.duration||1.3})}
- g("jzi").onclick=function(){if(map)map.zoomIn(1)};g("jzo").onclick=function(){if(map)map.zoomOut(1)};
-
- /* ---------- আঁকা ---------- */
- function mkLines(s,k,grp){
-  var md=MODES[s.m],cs=L.polyline(s.pts,{pane:"jg",color:"#fff",weight:8,opacity:.85*k,lineCap:"round",lineJoin:"round",smoothFactor:1.5,interactive:false}),
-      ln=L.polyline(s.pts,{pane:"jr",color:md.c,weight:4,opacity:k,dashArray:md.dash||null,lineCap:"round",lineJoin:"round",smoothFactor:1.5});
-  ln.bindTooltip(md.n,{sticky:true,className:"jtp"});grp.addLayer(cs);grp.addLayer(ln);return{g:cs,l:ln}}
- function stopMk(s,onclick){
-  var m=L.marker([s.a,s.o],{icon:L.divIcon({className:"jlbw",html:'<div class="jlb">'+esc(stTxt(s))+"</div>",iconSize:[0,0]}),keyboard:false});
-  if(onclick)m.on("click",function(ev){L.DomEvent.stopPropagation(ev);onclick()});return m}
- function paintDist(){
-  var v=visited();DK.forEach(function(k){var l=DL[k],el=l&&l.getElement&&l.getElement();if(el)el.classList.toggle("v",!!v[k]);
-   if(v[k]&&!DV[k])DV[k]=L.polygon(l._jll,{pane:"jd2",className:"jd2",smoothFactor:1.3,interactive:false}).addTo(map);
-   if(!v[k]&&DV[k]){map.removeLayer(DV[k]);delete DV[k]}
-   if(l){l.unbindTooltip();if(v[k])l.bindTooltip(D[k].bn,{permanent:true,direction:"center",className:"jdl",interactive:false})}})}
- function draw(){
-  if(!map)return;rg.clearLayers();pg.clearLayers();
-  Object.keys(PJ).forEach(function(id){var j=PJ[id];if(E&&E.id===id)return;if(P.act&&P.set[id])return;var k=P.act?.35:1;
-   j.segs.forEach(function(s){mkLines(s,k,rg)});if(!P.act)j.stops.forEach(function(s){pg.addLayer(stopMk(s))})});
-  paintDist()}
- function refresh(){
-  var v=visited(),vn=Object.keys(v).length,all=real(),tot=0;all.forEach(function(j){tot+=j.len});
-  var days={};all.forEach(function(j){days[j.dt]=1});
-  g("jnn").textContent=nb(vn)+"/"+nb(DK.length)+" জেলা";
-  g("jns").textContent=err?"ডেটা আনা যায়নি ("+err+")":all.length?nb(Object.keys(days).length)+" দিনের জার্নি · "+nb(Math.round(tot/100)/10)+" কিমি":(ld?"এখনো কোনো যাত্রা নেই":"");
-  if(map)draw();ctl()}
- function ctl(){var pl=g("jpl"),ad=g("jad"),bar=g("jbar");
-  if(E){bar.style.display="none";return}bar.style.display="";
-  if(P.act){pl.textContent=P.on?"⏸ থামো":"▶ চালাও";ad.textContent="✕ বন্ধ"}else{pl.textContent="▶ প্লে";ad.textContent="＋ যোগ করো"}}
-
- /* ---------- প্লে বাছাই (নিচের শিট) ---------- */
- function closeSheet(){sh.classList.remove("on");bk.classList.remove("on")}
- bk.onclick=closeSheet;
- function chipBtn(t,f){var b=LV.el("button","chip",t);b.onclick=function(){closeSheet();f()};return b}
- function openSheet(){
-  var all=real(),c=LV.el("div","jsc");sh.innerHTML="";sh.appendChild(c);
-  c.appendChild(LV.el("div","","কী দেখবে?"));
-  if(!all.length){
-   c.appendChild(LV.el("p","hint","এখনো কোনো যাত্রা যোগ হয়নি। আগে অ্যানিমেশনটা দেখতে চাইলে নমুনা চালাও (এটা আসল রুট না, সেভও হয় না)।"));
-   var r0=LV.el("div","jrow");r0.appendChild(chipBtn("✨ নমুনা চালাও",function(){demoOn=true;reparse();draw();playSel([PJ.demo])}));c.appendChild(r0)}
-  else{
-   var r=LV.el("div","jrow");r.appendChild(chipBtn("সব যাত্রা",function(){playSel(chron(all))}));c.appendChild(r);
-   var dts={};all.forEach(function(j){(dts[j.dt]=dts[j.dt]||[]).push(j)});
-   c.appendChild(LV.el("h4","","তারিখ ধরে (পুরো দিনের জার্নি)"));var r1=LV.el("div","jrow");
-   Object.keys(dts).sort().reverse().forEach(function(d){r1.appendChild(chipBtn(fdt(d),function(){playSel(chron(dts[d]))}))});c.appendChild(r1);
-   var v=visited(),vk=DK.filter(function(k){return v[k]});
-   c.appendChild(LV.el("h4","","জেলা ধরে"));var r2=LV.el("div","jrow");
-   vk.forEach(function(k){r2.appendChild(chipBtn(D[k].bn,function(){playSel(chron(all.filter(function(j){return j.ds.indexOf(k)>=0})))}))});c.appendChild(r2);
-   var dt=document.createElement("details");dt.appendChild(LV.el("summary","","যাত্রা বদলাও / মুছো"));
-   all.slice().sort(function(a,b){return (b.dt||"").localeCompare(a.dt||"")||b.t-a.t}).forEach(function(j){
-    var row=LV.el("div","jer"),l=LV.el("div","");l.appendChild(LV.el("div","",j.nm));l.appendChild(LV.el("small","",fdt(j.dt)+" · "+nb(Math.round(j.len/100)/10)+" কিমি"));row.appendChild(l);
-    var bs=LV.el("div",""),ed=LV.el("button","ghost","বদলাও"),dl=LV.el("button","ghost","মুছো");bs.appendChild(ed);bs.appendChild(document.createTextNode(" "));bs.appendChild(dl);
-    ed.onclick=function(){closeSheet();editJ(j.id)};
-    dl.onclick=function(){if(!confirm("“"+j.nm+"” যাত্রাটা চিরতরে মুছবে?"))return;closeSheet();DB.doc("meta/journeys").update("j."+j.id,firebase.firestore.FieldValue.delete()).catch(function(e){say("মুছতে পারিনি: "+(e.code||""))})};
-    row.appendChild(bs);dt.appendChild(row)});
-   c.appendChild(dt)}
-  bk.classList.add("on");sh.classList.add("on")}
- g("jpl").onclick=function(){
-  if(E)return;
-  if(P.act){if(P.on){P.on=false;cancelAnimationFrame(P.raf)}else{P.on=true;P.last=performance.now();P.raf=requestAnimationFrame(tick)}ctl();return}
-  if(!map){open();setTimeout(openSheet,700);return}openSheet()};
- g("jad").onclick=function(){if(P.act){stopPlay();endDemo();return}newJ()};
-
- /* ---------- প্লেব্যাক ---------- */
- function endDemo(){if(demoOn){demoOn=false;reparse();if(map)draw()}}
- var P={on:false,act:false,set:{},steps:[],k:0,t:0,d:0,ph:0,cam:1.4,free:false,last:0,raf:0,mk:null,grp:null,lines:null,mode:"bus",bb:null,cs:null};
- function chip(t){var c=g("jdc");if(!t){c.classList.remove("on");return}c.textContent=t;c.classList.add("on")}
- function mkHtml(m,txt,stopped){
-  var md=MODES[m],body=m==="walk"?'<div class="jw"><span style="--jc:#2563EB">🚶‍♂️</span><span style="--jc:#E0356B">🚶‍♀️</span></div>':'<span class="jv" style="--jc:'+md.c+'">'+md.e+"</span>";
-  return'<div class="jmo'+(stopped?" st":"")+'"><div class="jml">'+esc(txt)+"</div>"+body+"</div>"}
- function setMk(m,txt,stopped,pos){
-  var ic=L.divIcon({className:"jmk",html:mkHtml(m,txt,stopped),iconSize:[0,0]});
-  if(!P.mk)P.mk=L.marker(pos,{icon:ic,interactive:false,keyboard:false,zIndexOffset:1000}).addTo(map);else{P.mk.setIcon(ic);if(pos)P.mk.setLatLng(pos)}}
- function steps(js){var o=[];js.forEach(function(j){o.push({t:"j",j:j});
-  for(var i=0;i<=j.segs.length;i++){j.stops.forEach(function(s){if(s.i===i)o.push({t:"stop",s:s,j:j})});if(i<j.segs.length)o.push({t:"seg",s:j.segs[i],j:j})}});return o}
- function stopPlay(){P.on=false;P.act=false;P.set={};cancelAnimationFrame(P.raf);
-  if(map){if(P.mk){map.removeLayer(P.mk);P.mk=null}if(P.grp){map.removeLayer(P.grp);P.grp=null}}chip(null);if(map)draw();ctl()}
- function playSel(js){
-  if(E||!js||!js.length)return;
-  if(!map){open();setTimeout(function(){playSel(js)},700);return}
-  stopPlay();
-  P.act=true;P.on=true;P.free=false;P.set={};js.forEach(function(j){P.set[j.id]=1});P.steps=steps(js);P.k=0;P.bb=null;js.forEach(function(j){if(j.bb)P.bb=mrg(P.bb,j.bb)});
-  P.grp=L.layerGroup().addTo(map);P.last=performance.now();draw();ctl();
-  try{g("jmw").scrollIntoView({behavior:"smooth",block:"center"})}catch(e){}
-  enter();P.raf=requestAnimationFrame(tick)}
- function enter(){
-  var s=P.steps[P.k];if(!s){finish();return}P.t=0;
-  if(s.t==="j"){var f=s.j.segs[0];P.mode=f.m;chip(fdt(s.j.dt)+" · "+s.j.nm);setMk(f.m,MODES[f.m].n,false,f.pts[0]);if(!P.free)fitB(f.bb,{padding:[60,60],maxZoom:16,duration:1.1});P.d=1.2}
-  else if(s.t==="stop"){setMk(P.mode,stTxt(s.s),true,[s.s.a,s.s.o]);P.d=2.6}
-  else{var sg=s.s,md=MODES[sg.m];P.mode=sg.m;P.lines=mkLines(sg,1,P.grp);P.lines.l.setLatLngs([sg.pts[0],sg.pts[0]]);P.lines.g.setLatLngs([sg.pts[0],sg.pts[0]]);
-   setMk(sg.m,md.n,false,sg.pts[0]);if(!P.free){fitB(sg.bb,{padding:[60,60],maxZoom:16,duration:1.2});P.cam=1.5}else P.cam=.2;P.ph=0;P.d=sg.dur}}
- function at(s,d){var c=s.cum,lo=0,hi=c.length-1;while(hi-lo>1){var m=(lo+hi)>>1;if(c[m]<=d)lo=m;else hi=m}
-  var a=s.pts[lo],b=s.pts[hi],seg=c[hi]-c[lo],f=seg>0?(d-c[lo])/seg:0;return{i:lo,p:[a[0]+(b[0]-a[0])*f,a[1]+(b[1]-a[1])*f]}}
- function next(){var s=P.steps[P.k];if(s&&s.t==="stop")pg&&P.grp&&P.grp.addLayer(stopMk(s.s));P.k++;enter()}
- function tick(ts){
-  if(!P.on)return;var dt=Math.min(.06,(ts-P.last)/1000);P.last=ts;var s=P.steps[P.k];if(!s){finish();return}
-  if(s.t==="seg"){
-   if(P.ph===0){P.t+=dt;if(P.t>=P.cam){P.ph=1;P.t=0}}
-   else{P.t+=dt;var pr=Math.min(1,P.t/P.d),e=at(s.s,pr*s.s.len),ls=s.s.pts.slice(0,e.i+1);ls.push(e.p);P.lines.l.setLatLngs(ls);P.lines.g.setLatLngs(ls);P.mk.setLatLng(e.p);if(pr>=1){next();if(!P.act)return}}}
-  else{P.t+=dt;if(P.t>=P.d){next();if(!P.act)return}}
-  P.raf=requestAnimationFrame(tick)}
- function finish(){
-  chip("যাত্রা শেষ 💗");if(P.mk){map.removeLayer(P.mk);P.mk=null}
-  if(!P.free&&P.bb)fitB(P.bb,{padding:[50,50],maxZoom:13,duration:1.6});
-  P.on=false;P.act=false;P.set={};cancelAnimationFrame(P.raf);
-  setTimeout(function(){if(!P.act){chip(null);if(P.grp){map.removeLayer(P.grp);P.grp=null}endDemo();draw()}},2400);ctl()}
-
- /* ---------- এডিটর ---------- */
- var E=null;
- function flat(sg){var o=[];sg.legs.forEach(function(l){l.forEach(function(p){var q=o[o.length-1];if(!q||q[0]!==p[0]||q[1]!==p[1])o.push(p)})});return o}
+  if(map||!window.L||!ed)return;
+  map=L.map("jmap",{zoomControl:true,attributionControl:false}).setView([23.8,90.4],7);
+  tOsm=L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:19,attribution:"© OpenStreetMap"});
+  tSat=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:19,attribution:"Tiles © Esri"});
+  tLab=L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}",{maxZoom:19});
+  if(L.control&&L.control.attribution)L.control.attribution({position:"bottomleft",prefix:false}).addTo(map);
+  applyBase();map.on("click",onMap);setTimeout(function(){if(map)map.invalidateSize()},80);draw(true)}
+ function allPts(){var a=[];ed.segs.forEach(function(s){s.a.forEach(function(p){a.push(p)})});ed.stops.forEach(function(s){a.push([s.lat,s.lng])});return a}
+ function cat(s){return s.g.reduce(function(acc,g,i){return acc.concat(i?g.slice(1):g)},[])}
+ function draw(fit){
+  if(!map)return;lay.forEach(function(l){map.removeLayer(l)});lay=[];
+  ed.segs.forEach(function(s,si){
+   var c=cat(s).map(function(p){return [p[1],p[0]]});
+   if(c.length>1)lay.push(L.polyline(c,{color:MODES[s.m].c,weight:5,opacity:.9,dashArray:MODES[s.m].prof?null:"2 9",lineCap:"round"}).addTo(map));
+   s.a.forEach(function(p,ai){
+    var big=ai===0||ai===s.a.length-1,sz=big?18:12;
+    var m=L.marker(p,{draggable:true,icon:L.divIcon({className:"jan",html:"",iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]}),keyboard:false}).addTo(map);
+    var n=m.getElement&&m.getElement();if(n)n.style.setProperty("--c",MODES[s.m].c);
+    m.on("dragend",function(){var ll=m.getLatLng();moveAnchor(si,ai,ll)});lay.push(m)})});
+  ed.stops.forEach(function(s,i){
+   var m=L.marker([s.lat,s.lng],{icon:L.divIcon({className:"jsm",html:"📍<small>"+esc(s.n)+"</small>",iconSize:[0,0]}),keyboard:false}).addTo(map);
+   m.on("click",function(){if(confirm("“"+s.n+"” স্টপ মুছবে?")){ed.stops.splice(i,1);draw()}});lay.push(m)});
+  if(fit){var a=allPts();if(a.length===1)map.setView(a[0],16);else if(a.length>1)map.fitBounds(a,{padding:[50,50]})}}
+ /* রাস্তা ধরে জ্যামিতি (না পেলে সোজা রেখা) */
  function route(prof,a,b){
-  var u=RT[prof]+a[1].toFixed(6)+","+a[0].toFixed(6)+";"+b[1].toFixed(6)+","+b[0].toFixed(6)+"?overview=full&geometries=geojson";
-  var f=fetch(u).then(function(r){return r.json()}).then(function(j){if(!j.routes||!j.routes[0])throw new Error("no");return j.routes[0].geometry.coordinates.map(function(c){return[c[1],c[0]]})});
-  var t=new Promise(function(_,rej){setTimeout(function(){rej(new Error("time"))},9000)});return Promise.race([f,t])}
- function newJ(){if(!map){open();setTimeout(newJ,700);return}stopPlay();
-  E={id:"j"+Date.now().toString(36),nm:"",dt:LV.day(),segs:[],stops:[],mode:"rk",busy:false,start:null,last:null,brk:false};eUI();ePrev();draw();map.flyToBounds(BDB,{duration:1})}
- function editJ(id){var j=PJ[id];if(!j||!map)return;stopPlay();
-  E={id:id,nm:j.nm,dt:j.dt,segs:j.segs.map(function(s){return{m:s.m,legs:[s.pts.slice()]}}),stops:j.stops.map(function(s){return{n:s.n,a:s.a,o:s.o,i:s.i}}),mode:"rk",busy:false,start:null,last:null,brk:false};
-  var lg=E.segs.length&&E.segs[E.segs.length-1].legs[0];E.last=lg?lg[lg.length-1]:null;E.brk=lastStopHere();eUI();ePrev();draw();if(j.bb)fitB(j.bb)}
- function lastStopHere(){var s=E.stops[E.stops.length-1];return !!s&&s.i===E.segs.length}
- function eUI(){
-  var el=g("jed");el.classList.add("on");el.innerHTML="";ctl();
-  var n=document.createElement("input");n.className="jf";n.placeholder="যাত্রার নাম (যেমন: রাজশাহী ভ্রমণ)";n.maxLength=60;n.value=E.nm;n.oninput=function(){E.nm=n.value};
-  var d=document.createElement("input");d.type="date";d.className="jf";d.value=E.dt||LV.day();d.onchange=function(){E.dt=d.value};
-  el.appendChild(n);el.appendChild(d);
-  var r=LV.el("div","jrow");MORD.forEach(function(m){var b=LV.el("button","chip"+(E.mode===m?" on":""),MODES[m].s);b.onclick=function(){E.mode=m;eUI()};r.appendChild(b)});el.appendChild(r);
-  var r2=LV.el("div","jrow");
-  function btn(t,cls,f){var b=LV.el("button",cls,t);b.onclick=f;r2.appendChild(b)}
-  btn("↩ আনডু","ghost",eUndo);btn("থামলাম","ghost",eStop);btn("✓ সেভ","",eSave);btn("বাদ","ghost",eCancel);
-  el.appendChild(r2);var h=LV.el("p","hint","");h.id="jhn";el.appendChild(h);hint()}
- function hint(t){var h=g("jhn");if(!h)return;h.textContent=t||(!E.last?"যানবাহন বেছে ম্যাপে শুরুর জায়গায় ট্যাপ করো। জুম করে ঠিক জায়গা ধরো।":"পরের জায়গায় ট্যাপ করো। কোথাও থামলে “থামলাম” চাপো।")}
- function ePrev(){
-  if(!map||!eg)return;eg.clearLayers();if(!E)return;
-  E.segs.forEach(function(sg){var md=MODES[sg.m],pts=flat(sg);if(pts.length<2)return;
-   eg.addLayer(L.polyline(pts,{pane:"jg",color:"#fff",weight:8,opacity:.85,lineCap:"round",interactive:false}));
-   eg.addLayer(L.polyline(pts,{pane:"jr",color:md.c,weight:4,opacity:1,dashArray:md.dash||null,lineCap:"round",lineJoin:"round",interactive:false}))});
-  if(E.start)eg.addLayer(L.circleMarker(E.start,{radius:7,color:"#fff",weight:3,fillColor:"#16A37F",fillOpacity:1,interactive:false}));
-  if(E.last&&E.segs.length)eg.addLayer(L.circleMarker(E.last,{radius:6,color:"#fff",weight:3,fillColor:MODES[E.mode].c,fillOpacity:1,interactive:false}));
-  E.stops.forEach(function(s,i){eg.addLayer(stopMk(s,function(){if(E&&confirm("“"+stTxt(s)+"” মুছবে?")){E.stops.splice(i,1);E.brk=lastStopHere();ePrev()}}))})}
- function onClick(ev){
-  if(!E||E.busy||!ev.latlng)return;var ll=[ev.latlng.lat,ev.latlng.lng];
-  if(!E.last){E.start=ll;E.last=ll;ePrev();hint();return}
-  var a=E.last,md=MODES[E.mode];
-  function done(leg){E.busy=false;var sg=E.segs[E.segs.length-1];if(!sg||sg.m!==E.mode||E.brk){sg={m:E.mode,legs:[]};E.segs.push(sg);E.brk=false}sg.legs.push(leg);E.last=leg[leg.length-1];ePrev();hint()}
-  if(!md.prof){done([a,ll]);return}
-  E.busy=true;hint("⏳ রাস্তা খোঁজা হচ্ছে…");
-  route(md.prof,a,ll).then(done).catch(function(){done([a,ll]);hint("এখানে রাস্তা পাওয়া যায়নি, সোজা লাইন বসেছে। ঠিক না লাগলে আনডু করে মাঝে আরেকটা ট্যাপ দাও।")})}
- function eStop(){
-  if(!E||E.busy)return;if(!E.last){hint("আগে ম্যাপে শুরুর জায়গায় ট্যাপ করো।");return}
-  var n=prompt("এখানে থেমে কী করছো? (যেমন: চা খেলাম)");if(n===null)return;
-  E.stops.push({n:n.trim().slice(0,40),a:+E.last[0].toFixed(5),o:+E.last[1].toFixed(5),i:E.segs.length});E.brk=true;ePrev();hint("থামার জায়গা যোগ হয়েছে। এবার পরের জায়গায় ট্যাপ করো।")}
- function eUndo(){
-  if(!E||E.busy)return;
-  if(lastStopHere()){E.stops.pop()}
-  else{var sg=E.segs[E.segs.length-1];
-   if(sg){sg.legs.pop();if(!sg.legs.length)E.segs.pop();var s2=E.segs[E.segs.length-1];if(s2){var l=s2.legs[s2.legs.length-1];E.last=l[l.length-1]}else E.last=E.start}
-   else if(E.start){E.start=null;E.last=null}}
-  E.brk=lastStopHere();ePrev();hint()}
- function eClose(){E=null;if(eg)eg.clearLayers();var el=g("jed");el.classList.remove("on");el.innerHTML="";draw();ctl()}
- function eCancel(){if(E&&(E.segs.length||E.stops.length)&&!confirm("এঁকে রাখা সব মুছে যাবে। বাদ দেবে?"))return;eClose()}
- function eSave(){
-  if(!E||E.busy)return;var s=[],map2=[],n=0;
-  E.segs.forEach(function(sg,i){map2[i]=n;var pts=dp(flat(sg),3e-5);if(pts.length>=2){s.push({m:sg.m,p:enc(pts)});n++}});map2[E.segs.length]=n;
-  if(!s.length){hint("অন্তত একটা অংশ আঁকো (শুরু আর আরেকটা জায়গায় ট্যাপ)।");return}
-  var v={nm:(E.nm||"").trim()||"নামহীন যাত্রা",dt:E.dt||LV.day(),s:s,
-   l:E.stops.map(function(x){return{n:x.n,a:x.a,o:x.o,i:map2[x.i]==null?n:map2[x.i]}}),by:(typeof WHO!=="undefined"?WHO:""),t:Date.now()};
-  var all={};Object.keys(J).forEach(function(k){all[k]=J[k]});all[E.id]=v;
-  if(JSON.stringify(all).length>900000){hint("জায়গা শেষের কাছে (১ MB সীমা)। পুরোনো কোনো যাত্রা মুছে তারপর সেভ করো।");return}
-  E.busy=true;hint("সেভ হচ্ছে…");var id=E.id,o={};o[id]=v;
-  DB.doc("meta/journeys").set({j:o},{merge:true}).then(function(){eClose();say("সেভ হয়েছে ✓");setTimeout(function(){if(PJ[id]&&!E)playSel([PJ[id]])},600)})
-   .catch(function(e){if(E)E.busy=false;hint("সেভ হয়নি: "+(e.code||"সমস্যা"))})}
+  return new Promise(function(res,rej){
+   var done=false,t=setTimeout(function(){if(!done){done=true;rej("t")}},7000);
+   fetch("https://routing.openstreetmap.de/routed-"+prof+"/route/v1/driving/"+a[1]+","+a[0]+";"+b[1]+","+b[0]+"?overview=full&geometries=geojson").then(function(r){return r.json()}).then(function(j){
+    if(done)return;done=true;clearTimeout(t);var c=j&&j.routes&&j.routes[0]&&j.routes[0].geometry&&j.routes[0].geometry.coordinates;
+    if(c&&c.length>1)res(c);else rej("n")}).catch(function(e){if(!done){done=true;clearTimeout(t);rej(e)}})})}
+ function geom(m,from,to){
+  var f=[r5(from[1]),r5(from[0])],t=[r5(to[1]),r5(to[0])];
+  if(!snap||!MODES[m].prof||!window.fetch)return Promise.resolve({g:[f,t],to:to});
+  return route(MODES[m].prof,from,to).then(function(c){
+   var last=c[c.length-1];return {g:[f].concat(c.map(function(q){return [r5(q[0]),r5(q[1])]})),to:[r5(last[1]),r5(last[0])]}
+  }).catch(function(){toast("রাস্তা পাওয়া যায়নি, সোজা রেখা দিলাম");return {g:[f,t],to:to}})}
+ function onMap(e){
+  if(!ed)return;
+  if(stopMode){var n=prompt("স্টপের নাম (যেমন: বাসস্ট্যান্ড, ঘাট)");stopMode=false;modeUI();if(n&&n.trim()){ed.stops.push({n:n.trim().slice(0,30),lat:r5(e.latlng.lat),lng:r5(e.latlng.lng)});draw()}return}
+  addAnchor([e.latlng.lat,e.latlng.lng])}
+ function addAnchor(ll){
+  if(busy){toast("একটু অপেক্ষা…");return}
+  var seg=ed.segs[ed.segs.length-1];
+  if(!seg||seg.m!==mode){var prev=seg&&seg.a.length?seg.a[seg.a.length-1]:null;seg={m:mode,a:prev?[prev]:[],g:[]};ed.segs.push(seg)}
+  if(!seg.a.length){seg.a.push([r5(ll[0]),r5(ll[1])]);draw();return}
+  busy=true;if(snap&&MODES[mode].prof)toast("রাস্তা খুঁজছি…");
+  geom(mode,seg.a[seg.a.length-1],ll).then(function(r){seg.a.push(r.to);seg.g.push(r.g);busy=false;draw()})}
+ function moveAnchor(si,ai,ll){
+  if(busy){draw();return}busy=true;
+  var sg=ed.segs[si],tg=[[si,ai]],pos=[r5(ll.lat),r5(ll.lng)];
+  if(ai===0&&si>0)tg.push([si-1,ed.segs[si-1].a.length-1]);
+  if(ai===sg.a.length-1&&si<ed.segs.length-1)tg.push([si+1,0]);
+  var p0=ai>0?geom(sg.m,sg.a[ai-1],pos):Promise.resolve(null);
+  p0.then(function(r){
+   if(r){pos=r.to;sg.g[ai-1]=r.g}
+   tg.forEach(function(t){ed.segs[t[0]].a[t[1]]=pos});
+   var jobs=[];
+   tg.forEach(function(t){var s=ed.segs[t[0]],i=t[1];if(i>0&&!(t[0]===si&&i===ai))jobs.push([s,i-1]);if(i<s.a.length-1)jobs.push([s,i])});
+   return jobs.reduce(function(pr,j){return pr.then(function(){var s=j[0],k=j[1];return geom(s.m,s.a[k],s.a[k+1]).then(function(r){s.g[k]=r.g})})},Promise.resolve())
+  }).then(function(){busy=false;draw()})}
+ $("jed_u").onclick=function(){
+  if(!ed||busy)return;var seg=ed.segs[ed.segs.length-1];
+  if(!seg){if(ed.stops.length){ed.stops.pop();draw()}return}
+  seg.a.pop();seg.g.pop();
+  if(seg.a.length===0||(seg.a.length===1&&ed.segs.length>1))ed.segs.pop();
+  draw()};
+ $("jed_q").onkeydown=function(e){
+  if(e.key!=="Enter")return;var q=this.value.trim();if(!q||!map||!window.fetch)return;
+  fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=bn&q="+encodeURIComponent(q+", Bangladesh")).then(function(r){return r.json()}).then(function(j){
+   if(j&&j[0])map.setView([+j[0].lat,+j[0].lon],15);else toast("পাওয়া যায়নি")}).catch(function(){toast("খোঁজা যায়নি")})};
+ $("jed_s").onclick=function(){
+  if(!ed||busy)return;
+  var segs=ed.segs.filter(function(s){return s.a.length>=2});
+  if(!segs.length){toast("অন্তত দুটো বিন্দু দিয়ে একটা রুট আঁকো");return}
+  var title=$("jed_t").value.trim()||"যাত্রা",date=$("jed_d").value||today(),km=0,ms=[],feats=[];
+  segs.forEach(function(s){var c=cat(s);for(var i=1;i<c.length;i++)km+=hv(c[i-1][1],c[i-1][0],c[i][1],c[i][0]);if(ms.indexOf(s.m)<0)ms.push(s.m);
+   feats.push({type:"Feature",properties:{m:s.m,a:s.a.map(function(p){return [p[1],p[0]]}),n:s.g.map(function(g){return g.length})},geometry:{type:"LineString",coordinates:c}})});
+  ed.stops.forEach(function(p){feats.push({type:"Feature",properties:{n:p.n},geometry:{type:"Point",coordinates:[p.lng,p.lat]}})});
+  var gj=JSON.stringify({type:"FeatureCollection",features:feats});
+  if(gj.length>700000){toast("রুটটা খুব বড়, দুই ভাগে আঁকো");return}
+  var f=segs[0].a[0],id=ed.id||Date.now().toString(36),ds=G.district(f[0],f[1])||"";
+  $("jed_s").disabled=true;
+  DB.doc("jgeo/"+id).set({gj:gj,nm:title,from:WHO,t:Date.now()}).then(function(){
+   return DB.doc("journeys/"+id).set({t:title,d:date,by:WHO,u:Date.now(),ds:ds,km:Math.round(km*100)/100,ms:ms})}).then(function(){
+   $("jed_s").disabled=false;ed.segs=[];ed.stops=[];closeEditor();say("সেভ হয়েছে ✓");logEv("একটা যাত্রা সেভ করেছে 🛤️","memories");loadList()}).catch(function(e){$("jed_s").disabled=false;toast("সমস্যা: "+(e.code||e.message))})};
 
- setInterval(function(){if(pn.offsetParent===null){if(P.act){stopPlay();endDemo()}closeSheet()}},500);
- LV.onStart(function(){
-  DB.doc("meta/journeys").onSnapshot(function(s){J=(s.data()||{}).j||{};ld=true;err="";reparse();refresh()},function(e){err=e.code||"error";ld=true;refresh()})});
+ /* ======================= চালানোর ম্যাপ (ডটেড, নিজেদের আঁকা) ======================= */
+ var ov=el("div","");ov.id="jov";
+ ov.innerHTML='<div id="jbox"></div><svg id="jsvg" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="jpat" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1" style="fill:var(--rose)" fill-opacity=".5"/></pattern></defs><g class="jb" id="jb"></g><g class="jc" id="jc"></g><g class="jt" id="jt"></g></svg><div id="jlay"><div class="jv" id="jv"></div></div><button class="jbt" id="jx" aria-label="বন্ধ করো">✕</button><button class="jbt" id="jpl" aria-label="চালাও">▶</button>';
+ document.body.appendChild(ov);
+ var vb0=M.vb.slice(),jsvg=$("jsvg");
+ (function(){var a="",b="";M.d.forEach(function(r){a+='<path d="'+r[4]+'"/>';b+='<path d="'+r[4]+'"/>'});$("jb").innerHTML=a;$("jc").innerHTML=b})();
+ var pv={on:false};
+ function W(){return ov.clientWidth||360}function H(){return ov.clientHeight||640}
+ function fullCam(){var A=W()/H(),w=Math.max(vb0[2]*1.05,vb0[3]*1.05*A);return {cx:vb0[0]+vb0[2]/2,cy:vb0[1]+vb0[3]/2,w:w}}
+ function applyCam(c){
+  var A=W()/H(),h=c.w/A;jsvg.setAttribute("viewBox",[c.cx-c.w/2,c.cy-h/2,c.w,h].map(function(x){return x.toFixed(3)}).join(" "));
+  var sp=7*c.w/W(),pt=$("jpat");pt.setAttribute("width",sp);pt.setAttribute("height",sp);var ci=pt.firstChild;ci.setAttribute("cx",sp/2);ci.setAttribute("cy",sp/2);ci.setAttribute("r",sp*.16)}
+ function scr(x,y){var m=jsvg.getScreenCTM(),r=ov.getBoundingClientRect();return m?{x:m.a*x+m.c*y+m.e-r.left,y:m.b*x+m.d*y+m.f-r.top}:null}
+ function ease(t){return t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2}
+ function lerpCam(a,b,e){return {cx:a.cx+(b.cx-a.cx)*e,cy:a.cy+(b.cy-a.cy)*e,w:Math.exp(Math.log(a.w)+(Math.log(b.w)-Math.log(a.w))*e)}}
+ function minW(){return vb0[2]*.004}
+ function segCam(s){
+  var A=W()/H(),bw=s.bb[2]-s.bb[0],bh=s.bb[3]-s.bb[1],w=Math.max(Math.max(bw,bh*A)*1.9,minW());w=Math.min(w,vb0[2]*1.05);
+  return {w:w}}
+ function prep(list){
+  var segs=[],stops=[];
+  list.forEach(function(j){
+   j.segs.forEach(function(s){
+    var pts=s.c.map(function(c){return G.proj(c[1],c[0])});if(pts.length<2)return;
+    var cum=[0],km=0,bb=[1e9,1e9,-1e9,-1e9];
+    for(var i=0;i<pts.length;i++){var p=pts[i];bb[0]=Math.min(bb[0],p[0]);bb[1]=Math.min(bb[1],p[1]);bb[2]=Math.max(bb[2],p[0]);bb[3]=Math.max(bb[3],p[1]);
+     if(i){cum.push(cum[i-1]+Math.hypot(p[0]-pts[i-1][0],p[1]-pts[i-1][1]));km+=hv(s.c[i-1][1],s.c[i-1][0],s.c[i][1],s.c[i][0])}}
+    if(!(cum[cum.length-1]>0))return;
+    var m=MODES[s.m]?s.m:"walk",dur=Math.max(3,Math.min(16,(2.2+1.7*Math.sqrt(km))/MODES[m].sp));
+    segs.push({m:m,pts:pts,cum:cum,len:cum[cum.length-1],km:km,bb:bb,dur:dur})});
+   (j.stops||[]).forEach(function(p){stops.push({n:p.n,p:G.proj(p.lat,p.lng)})})});
+  stops.forEach(function(st){
+   var best={d:1e18,si:0,vi:0};
+   segs.forEach(function(s,si){s.pts.forEach(function(p,vi){var d=(p[0]-st.p[0])*(p[0]-st.p[0])+(p[1]-st.p[1])*(p[1]-st.p[1]);if(d<best.d){best={d:d,si:si,vi:vi}}})});
+   st.si=best.si;st.at=segs.length?segs[best.si].cum[best.vi]:0});
+  return {segs:segs,stops:stops}}
+ function posAt(s,d){
+  var c=s.cum,lo=0,hi=c.length-1;while(hi-lo>1){var mid=(lo+hi)>>1;if(c[mid]<=d)lo=mid;else hi=mid}
+  var t=(d-c[lo])/((c[hi]-c[lo])||1);return [s.pts[lo][0]+(s.pts[hi][0]-s.pts[lo][0])*t,s.pts[lo][1]+(s.pts[hi][1]-s.pts[lo][1])*t,lo]}
+ function pathD(s,upTo){
+  var d="M"+s.pts[0][0].toFixed(3)+" "+s.pts[0][1].toFixed(3);
+  if(upTo==null){for(var i=1;i<s.pts.length;i++)d+="L"+s.pts[i][0].toFixed(3)+" "+s.pts[i][1].toFixed(3);return d}
+  var p=posAt(s,upTo);for(var k=1;k<=p[2];k++)d+="L"+s.pts[k][0].toFixed(3)+" "+s.pts[k][1].toFixed(3);return d+"L"+p[0].toFixed(3)+" "+p[1].toFixed(3)}
+ function startPlay(list){
+  var pr=prep(list);if(!pr.segs.length){toast("এই যাত্রায় রুট নেই");return}
+  pv={on:true,segs:pr.segs,stops:pr.stops,si:0,dist:0,phase:"intro",t:0,playing:true,hold:0,last:0,raf:null,cam:fullCam(),c0:null,c1:null,paths:[],shown:[]};
+  ov.style.display="block";$("jt").innerHTML="";$("jlay").querySelectorAll(".js,.jl").forEach(function(e){e.remove()});
+  pr.segs.forEach(function(s){var p=document.createElementNS("http://www.w3.org/2000/svg","path");var M_=MODES[s.m];
+   p.setAttribute("stroke","#b5174f");p.setAttribute("stroke-width",M_.w);p.setAttribute("stroke-opacity",".85");if(M_.da)p.setAttribute("stroke-dasharray",M_.da);p.setAttribute("d","");$("jt").appendChild(p);pv.paths.push(p)});
+  $("jpl").textContent="⏸";$("jv").style.display="none";
+  applyCam(pv.cam);
+  var s0=pr.segs[0],c=segCam(s0);pv.c0=pv.cam;pv.c1={cx:s0.pts[0][0],cy:s0.pts[0][1],w:c.w};
+  pv.t=reduce?1:0;pv.raf=requestAnimationFrame(tick)}
+ function stopPlay(){pv.on=false;if(pv.raf)cancelAnimationFrame(pv.raf);ov.style.display="none"}
+ $("jx").onclick=stopPlay;
+ $("jpl").onclick=function(){
+  if(!pv.on)return;
+  if(pv.phase==="done"){var l=pv.segs.length;pv.si=0;pv.dist=0;pv.hold=0;pv.shown=[];pv.paths.forEach(function(p){p.setAttribute("d","")});$("jlay").querySelectorAll(".js,.jl").forEach(function(e){e.remove()});
+   var s0=pv.segs[0],c=segCam(s0);pv.c0=fullCam();pv.c1={cx:s0.pts[0][0],cy:s0.pts[0][1],w:c.w};pv.phase="intro";pv.t=0;pv.playing=true;$("jpl").textContent="⏸";return}
+  pv.playing=!pv.playing;$("jpl").textContent=pv.playing?"⏸":"▶"};
+ function finishSeg(){
+  pv.paths[pv.si].setAttribute("d",pathD(pv.segs[pv.si]));
+  if(pv.si<pv.segs.length-1){pv.si++;pv.dist=0;pv.hold=reduce?0:.35}
+  else{pv.phase="outro";pv.t=0;pv.c0={cx:pv.cam.cx,cy:pv.cam.cy,w:pv.cam.w};
+   var bb=[1e9,1e9,-1e9,-1e9],A=W()/H();pv.segs.forEach(function(s){bb[0]=Math.min(bb[0],s.bb[0]);bb[1]=Math.min(bb[1],s.bb[1]);bb[2]=Math.max(bb[2],s.bb[2]);bb[3]=Math.max(bb[3],s.bb[3])});
+   pv.c1={cx:(bb[0]+bb[2])/2,cy:(bb[1]+bb[3])/2,w:Math.max(Math.max(bb[2]-bb[0],(bb[3]-bb[1])*A)*1.4,minW())}}}
+ function tick(ts){
+  if(!pv.on)return;
+  var dt=Math.min(.05,(ts-(pv.last||ts))/1000);pv.last=ts;
+  if(pv.phase==="intro"){pv.t+=dt/1.9;var e=ease(Math.min(1,pv.t));pv.cam=lerpCam(pv.c0,pv.c1,e);if(pv.t>=1){pv.phase="run";pv.cam={cx:pv.c1.cx,cy:pv.c1.cy,w:pv.c1.w}}}
+  else if(pv.phase==="run"&&pv.playing){
+   if(pv.hold>0)pv.hold-=dt;
+   else{var s=pv.segs[pv.si];pv.dist+=s.len/s.dur*dt;if(pv.dist>=s.len){pv.dist=s.len;finishSeg()}}
+   if(pv.phase==="run"){var sc=pv.segs[pv.si],p=posAt(sc,pv.dist),tw=segCam(sc).w,f=1-Math.exp(-dt*2.6);
+    pv.cam={cx:pv.cam.cx+(p[0]-pv.cam.cx)*f,cy:pv.cam.cy+(p[1]-pv.cam.cy)*f,w:Math.exp(Math.log(pv.cam.w)+(Math.log(tw)-Math.log(pv.cam.w))*f)}}}
+  else if(pv.phase==="outro"){pv.t+=dt/2.2;pv.cam=lerpCam(pv.c0,pv.c1,ease(Math.min(1,pv.t)));if(pv.t>=1){pv.phase="done";pv.playing=false;$("jpl").textContent="↻"}}
+  frame();pv.raf=requestAnimationFrame(tick)}
+ function frame(){
+  applyCam(pv.cam);
+  var vh=$("jv"),sc=pv.segs[Math.min(pv.si,pv.segs.length-1)];
+  if(pv.phase==="run"||pv.phase==="intro"||pv.phase==="outro"){
+   var d=pv.phase==="intro"?0:pv.dist,p=posAt(sc,d);
+   if(pv.phase==="run")pv.paths[pv.si].setAttribute("d",pathD(sc,pv.dist));
+   var q=scr(p[0],p[1]);if(q){vh.style.display="flex";vh.style.left=q.x+"px";vh.style.top=q.y+"px";if(vh.dataset.m!==sc.m){vh.dataset.m=sc.m;vh.textContent=MODES[sc.m].e}}}
+  if(pv.phase==="done"){var lp=pv.segs[pv.segs.length-1];var e=posAt(lp,lp.len),q2=scr(e[0],e[1]);if(q2){vh.style.left=q2.x+"px";vh.style.top=q2.y+"px"}}
+  /* স্টপ: গাড়ি পৌঁছালে বিন্দু ও নাম */
+  pv.stops.forEach(function(st,i){
+   if(pv.shown[i]||pv.phase==="intro")return;
+   if(st.si<pv.si||(st.si===pv.si&&pv.dist>=st.at-1e-9)||pv.phase==="outro"||pv.phase==="done"){
+    var dot=el("div","js"),lb=el("div","jl",st.n);$("jlay").appendChild(dot);if(st.n)$("jlay").appendChild(lb);pv.shown[i]={dot:dot,lb:lb,t:Date.now()}}});
+  var order=[];pv.shown.forEach(function(s,i){if(s)order.push(i)});
+  pv.shown.forEach(function(s,i){if(!s)return;var q=scr(pv.stops[i].p[0],pv.stops[i].p[1]);if(!q)return;
+   s.dot.style.left=q.x+"px";s.dot.style.top=q.y+"px";s.lb.style.left=q.x+"px";s.lb.style.top=q.y+"px";
+   var recent=order.indexOf(i)>=order.length-2||pv.phase==="outro"||pv.phase==="done";s.lb.style.display=recent&&q.x>-60&&q.x<W()+60&&q.y>-30&&q.y<H()+30?"block":"none"})}
+ window.addEventListener("resize",function(){if(pv.on)frame()});
+ window.__jrnPlayer=function(){return pv};
 })();
