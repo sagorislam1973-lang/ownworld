@@ -46,17 +46,18 @@
   "#jpkn{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);font-family:'Tiro Bangla',serif;font-size:1.5rem;color:var(--rose);pointer-events:none;text-shadow:0 1px 4px var(--bg)}"+
   "#jpkx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--glass);color:var(--ink);border:2px solid var(--line)}"+
   "#jpkz{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:8px}#jpkz button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.1rem;background:var(--glass);color:var(--ink);border:2px solid var(--line)}"+
-  "#jov.jin{position:relative;inset:auto;z-index:0;height:min(72vh,560px);margin-top:10px;border:1px solid var(--line);border-radius:18px;touch-action:pan-y}#jov.jin #jx{display:none}#jov.jin.jcard{position:absolute;inset:0;height:auto;margin:0;border:0;border-radius:inherit;z-index:30}#jcb{position:absolute;left:8px;right:8px;top:8px;z-index:41;display:none;gap:6px}#jcb select{margin:0;flex:1;min-width:0;padding:7px 8px;background:var(--glass)}#jcb select:first-child{flex:none;width:92px}#jcb button{width:40px;height:40px;padding:0;flex:none;border-radius:50%}#jzb{display:none;position:absolute;right:10px;bottom:22px;flex-direction:column;gap:8px;z-index:6}#jov.jin #jzb{display:flex}#jzb .jbt{position:static!important}"+
+  "#jov.jin{position:relative;inset:auto;z-index:0;height:min(72vh,560px);margin-top:10px;border:1px solid var(--line);border-radius:18px;touch-action:pan-y}#jov.jin #jx{display:none}#jov.jin.jcardX{position:absolute;inset:0;height:auto;margin:0;border:0;border-radius:inherit;z-index:30}#jcb{position:absolute;left:8px;right:8px;top:8px;z-index:41;display:none;gap:6px}#jcb select{margin:0;flex:1;min-width:0;padding:7px 8px;background:var(--glass)}#jcb select:first-child{flex:none;width:92px}#jcb button{width:40px;height:40px;padding:0;flex:none;border-radius:50%}#jzb{display:none;position:absolute;right:10px;bottom:22px;flex-direction:column;gap:8px;z-index:6}#jov.jin #jzb{display:flex}#jzb .jbt{position:static!important}"+
   "@media (prefers-reduced-motion:reduce){.jl{animation:none}}";
  document.head.appendChild(st);
 
  /* ======================= তালিকা (স্মৃতি ট্যাব) ======================= */
  var pn=el("div","panel card");pn.id="jrpn";
  pn.innerHTML='<div class="serif" style="text-align:center;font-size:1.2rem">🛤️ আমাদের যাত্রা</div>'+
+  '<div style="display:flex;gap:6px;margin:10px 0 0"><select id="jrv_m" aria-label="বাছাই" style="flex:none;width:100px;margin:0"><option value="d">📅 দিন</option><option value="z">📍 জেলা</option></select><select id="jrv_s" aria-label="বাছাই" style="flex:1;min-width:0;margin:0"></select></div><div id="jrvb"></div><p class="hint" id="jrv_i" style="margin:6px 0 0"></p>'+
   '<button id="jr_new" style="margin:10px 0 6px">➕ নতুন যাত্রা আঁকো</button>'+
   '<div style="display:flex;gap:6px"><select id="jr_fd" aria-label="জেলা"><option value="">সব জেলা</option></select><input type="date" id="jr_ft" aria-label="তারিখ" style="margin:0"></div>'+
   '<div id="jr_l"></div><p class="note" id="jr_n"></p>';
- LV.panelChip($("mm"),$("mem"),"🛤️ যাত্রা",pn,function(){loadList()});
+ LV.panelChip($("mm"),$("mem"),"🛤️ যাত্রা",pn,function(){loadList(function(){vFill()})});
  function say(t){$("jr_n").textContent=t}
  function loadList(cb){
   if(!DB)return;
@@ -350,7 +351,7 @@
   if(idle){pv.phase="idle";pv.playing=false;pv.paths.forEach(function(p,i){p.setAttribute("d",pathD(pv.segs[i]));p.setAttribute("stroke-opacity",".45")});$("jpl").textContent="▶";frame();return}
   pv.t=reduce?1:0;pv.raf=requestAnimationFrame(tick)}
  function stopPlay(){if(ov.classList.contains("jin"))return;pv.on=false;if(pv.raf)cancelAnimationFrame(pv.raf);ov.style.display="none"}
- $("jx").onclick=stopPlay;
+ $("jx").onclick=function(){stopPlay();setTimeout(function(){if(window.__jrvRe)__jrvRe()},50)};
  $("jpl").onclick=function(){
   if(!pv.on)return;
   if(pv.phase==="idle"){pv.paths.forEach(function(p){p.setAttribute("d","");p.setAttribute("stroke-opacity",".85")});$("jlay").querySelectorAll(".js,.jl").forEach(function(e){e.remove()});pv.shown=[];
@@ -391,7 +392,14 @@
   var order=[];pv.shown.forEach(function(s,i){if(s)order.push(i)});
   pv.shown.forEach(function(s,i){if(!s)return;var q=scr(pv.stops[i].p[0],pv.stops[i].p[1]);if(!q)return;
    s.dot.style.left=q.x+"px";s.dot.style.top=q.y+"px";s.lb.style.left=q.x+"px";s.lb.style.top=q.y+"px";
-   var recent=order.indexOf(i)>=order.length-2||pv.phase==="outro"||pv.phase==="done"||pv.phase==="idle";s.lb.style.display=recent&&q.x>-60&&q.x<W()+60&&q.y>-30&&q.y<H()+30?"block":"none"})}
+   var recent=order.indexOf(i)>=order.length-2||pv.phase==="outro"||pv.phase==="done"||pv.phase==="idle";s.lb.style.display=recent&&q.x>-60&&q.x<W()+60&&q.y>-30&&q.y<H()+30?"block":"none";s.q=q});place()}
+ function place(){
+  var rs=[],vh=$("jv"),vx=parseFloat(vh.style.left),vy=parseFloat(vh.style.top);if(vh.style.display!=="none"&&!isNaN(vx))rs.push([vx-20,vy-20,vx+20,vy+20]);
+  pv.shown.forEach(function(s){if(s&&s.q)rs.push([s.q.x-7,s.q.y-7,s.q.x+7,s.q.y+7])});
+  function hit(a,b){return a[0]<b[2]&&a[2]>b[0]&&a[1]<b[3]&&a[3]>b[1]}
+  pv.shown.forEach(function(s){if(!s||!s.q||s.lb.style.display==="none")return;var w=s.lb.offsetWidth||60,h=s.lb.offsetHeight||20,x=s.q.x,y=s.q.y,c=[[10,-h-6],[10,8],[-w-10,-h-6],[-w-10,8],[-w/2,-h-26],[-w/2,26],[10,-h-34],[10,34]],pick=c[0];
+   for(var i=0;i<c.length;i++){var r=[x+c[i][0],y+c[i][1],x+c[i][0]+w,y+c[i][1]+h],ok=true;for(var k=0;k<rs.length;k++){if(hit(r,rs[k])){ok=false;break}}if(ok){pick=c[i];break}}
+   pick=[Math.max(4-x,Math.min(W()-w-4-x,pick[0])),pick[1]];s.lb.style.transform="translate("+pick[0]+"px,"+pick[1]+"px)";rs.push([x+pick[0],y+pick[1],x+pick[0]+w,y+pick[1]+h])})}
 
  /* ভেতরে বসানো (বাংলাদেশ প্যানেল): সবসময় দেখা যায়, ▶ চাপলে চলে; দুই আঙুল/হুইল/＋－ দিয়ে জুম (জেলা থেকে পুরো দেশ) */
  var inl=null;
@@ -411,28 +419,20 @@
    box.appendChild(ov);ov.classList.add("jin");ov.classList.toggle("jcard",!!cardMode);ov.style.display="block";startPlay(a,true)})}
  function clearIn(){if(ov.classList.contains("jin")){pv.on=false;if(pv.raf)cancelAnimationFrame(pv.raf);ov.style.display="none";$("jt").innerHTML="";$("jlay").querySelectorAll(".js,.jl").forEach(function(e){e.remove()})}}
 
- /* হোম-কার্ডের ম্যাপে 🛤️: দিন/জেলা বেছে ▶ চাপলে একই ম্যাপে যাত্রা চলে */
- (function(){
-  var bar=null,cardEl=null,mode="d";
-  function build(){
-   cardEl=$("loccard");if(!cardEl||$("ljr"))return !!$("ljr");
-   var row=cardEl.querySelector(".lr");if(!row)return false;
-   var b=el("button","","🛤️");b.id="ljr";b.setAttribute("aria-label","যাত্রা দেখো");row.appendChild(b);
-   bar=el("div","");bar.id="jcb";bar.innerHTML='<select id="jcb_m" aria-label="বাছাই"><option value="d">📅 দিন</option><option value="z">📍 জেলা</option></select><select id="jcb_s" aria-label="বাছাই"></select><button id="jcb_x" aria-label="বন্ধ করো">✕</button>';
-   cardEl.appendChild(bar);
-   b.onclick=open;$("jcb_x").onclick=close;$("jcb_m").onchange=function(){mode=this.value;fill()};$("jcb_s").onchange=go;return true}
-  function open(){bar.style.display="flex";$("jcb_s").innerHTML="<option>লোড হচ্ছে…</option>";loadList(function(it){if(!it){$("jcb_s").innerHTML="<option>লোড হয়নি</option>";return}fill()})}
-  function close(){bar.style.display="none";clearIn();ov.classList.remove("jcard");ov.style.display="none"}
-  function fill(){var s=$("jcb_s"),o=[];s.innerHTML="";
-   if(mode==="d"){items.forEach(function(x){if(x.d&&!o.some(function(a){return a[0]===x.d}))o.push([x.d,fd(x.d)])});o.sort(function(a,b){return a[0]<b[0]?1:-1})}
-   else{items.forEach(function(x){if(x.ds&&!o.some(function(a){return a[0]===x.ds}))o.push([x.ds,x.ds])});o.sort()}
-   if(!o.length){s.innerHTML="<option>এখনো যাত্রা নেই</option>";clearIn();return}
-   o.forEach(function(a){var e=document.createElement("option");e.value=a[0];e.textContent=a[1];s.appendChild(e)});go()}
-  function go(){
-   var v=$("jcb_s").value,l=items.filter(function(x){return mode==="d"?x.d===v:x.ds===v}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.u||0)-(b.u||0)});
-   if(!l.length)return;show(l,cardEl,true).catch(function(e){toast("সমস্যা: "+(e.code||e.message))})}
-  var n=0,iv=setInterval(function(){if(build()||++n>600)clearInterval(iv)},1000);
- })();
+
+ /* স্মৃতি → যাত্রা: ওপরে ডটেড ম্যাপ সবসময় দেখা যায়; দিন/জেলা বেছে ▶ চাপলে চলে */
+ var vm="d";
+ function vFill(){var s=$("jrv_s"),o=[],keep=s.value;s.innerHTML="";
+  if(vm==="d"){items.forEach(function(x){if(x.d&&!o.some(function(a){return a[0]===x.d}))o.push([x.d,fd(x.d)])});o.sort(function(a,b){return a[0]<b[0]?1:-1})}
+  else{items.forEach(function(x){if(x.ds&&!o.some(function(a){return a[0]===x.ds}))o.push([x.ds,x.ds])});o.sort()}
+  if(!o.length){$("jrv_i").textContent="এখনো যাত্রা নেই। নিচে ➕ চেপে আঁকো।";clearIn();return}
+  $("jrv_i").textContent="";o.forEach(function(a){var e=document.createElement("option");e.value=a[0];e.textContent=a[1];s.appendChild(e)});
+  if(keep&&o.some(function(a){return a[0]===keep}))s.value=keep;vGo()}
+ function vGo(){
+  var v=$("jrv_s").value,l=items.filter(function(x){return vm==="d"?x.d===v:x.ds===v}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(a.u||0)-(b.u||0)});
+  if(!l.length)return;show(l,$("jrvb")).catch(function(e){$("jrv_i").textContent="সমস্যা: "+(e.code||e.message)})}
+ $("jrv_m").onchange=function(){vm=this.value;vFill()};$("jrv_s").onchange=vGo;
+ window.__jrvRe=function(){if(pn.classList.contains("on")&&loaded)vGo()};
  window.addEventListener("resize",function(){if(pv.on)frame()});
  window.__jrnPlayer=function(){return pv};
  window.LVjr={ensure:function(cb){loadList(cb)},geo:function(id){return geo(id).then(function(g){return parse(g.gj)})},play:function(list){playMany(list)},items:function(){return items},modes:MODES,show:show,clear:clearIn};
