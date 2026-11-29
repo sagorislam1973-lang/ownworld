@@ -41,6 +41,11 @@
   "#jed{position:fixed;inset:0;z-index:30;background:var(--bg);display:none;flex-direction:column}"+
   "#jed .jh{background:var(--glass);border-bottom:1px solid var(--line);padding:calc(env(safe-area-inset-top,0px) + 6px) 8px 6px;display:flex;flex-direction:column;gap:6px}.jh .r{display:flex;gap:6px;align-items:center}.jh input{margin:0;flex:1;min-width:0;padding:7px 10px}.jh button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.05rem;flex:none;background:var(--glass);color:var(--ink);border:2px solid var(--line);box-shadow:none}.jh button.on{border-color:var(--rose);background:rgba(224,53,107,.14)}"+
   "#jmap{flex:1;z-index:0}.jan{background:#fff;border:3px solid var(--c);border-radius:50%;box-sizing:border-box;box-shadow:0 1px 5px rgba(0,0,0,.4)}.jsm{background:none;border:0;font-size:1.3rem;line-height:1;white-space:nowrap}.jsm small{display:block;font-size:.68rem;background:rgba(255,255,255,.92);color:#333;border-radius:6px;padding:0 5px}"+
+  "#jpk{position:fixed;inset:0;z-index:32;display:none;background:linear-gradient(160deg,var(--bg),var(--bg2));touch-action:none;overflow:hidden}#jpkb{position:absolute;inset:0;background-image:radial-gradient(var(--line) 1.1px,transparent 1.2px);background-size:22px 22px}"+
+  "#jpks{position:absolute;inset:0;width:100%;height:100%}#jpks path{fill:url(#jppat);stroke:var(--bg);stroke-width:.6;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .2s}#jpks path.on{fill:var(--rose);fill-opacity:.9}"+
+  "#jpkn{position:absolute;left:50%;top:calc(env(safe-area-inset-top,0px) + 16px);transform:translateX(-50%);font-family:'Tiro Bangla',serif;font-size:1.5rem;color:var(--rose);pointer-events:none;text-shadow:0 1px 4px var(--bg)}"+
+  "#jpkx{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;width:46px;height:46px;border-radius:50%;padding:0;font-size:1.2rem;background:var(--glass);color:var(--ink);border:2px solid var(--line)}"+
+  "#jpkz{position:absolute;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);display:flex;flex-direction:column;gap:8px}#jpkz button{width:42px;height:42px;border-radius:50%;padding:0;font-size:1.1rem;background:var(--glass);color:var(--ink);border:2px solid var(--line)}"+
   "@media (prefers-reduced-motion:reduce){.jl{animation:none}}";
  document.head.appendChild(st);
 
@@ -100,20 +105,22 @@
 
  /* ======================= রুট আঁকার এডিটর (আসল ম্যাপ) ======================= */
  var ed=null,map=null,lay=[],busy=false,mode="walk",snap=true,stopMode=false,sat=false,tOsm,tSat,tLab;
- try{sat=localStorage.getItem("locSat")==="1"}catch(e){}
+ try{sat=localStorage.getItem("jrSat")!=="0"}catch(e){}
  var eo=el("div","");eo.id="jed";
  eo.innerHTML='<div class="jh"><div class="r"><button id="jed_x" aria-label="বন্ধ করো">←</button><input type="text" id="jed_t" maxlength="40" placeholder="যাত্রার নাম" aria-label="যাত্রার নাম"><input type="date" id="jed_d" aria-label="তারিখ" style="flex:none;width:140px"><button id="jed_s" aria-label="সেভ করো">💾</button></div>'+
-  '<div class="r" id="jed_m"></div><div class="r"><input type="search" id="jed_q" placeholder="🔍 জায়গা খোঁজো" aria-label="জায়গা খোঁজো"><button id="jed_sn" aria-label="রাস্তা ধরে আঁকো">🛣️</button><button id="jed_st" aria-label="স্টপ বসাও">📍</button><button id="jed_u" aria-label="শেষ বিন্দু মোছো">↩️</button><button id="jed_sat" aria-label="স্যাটেলাইট">🛰️</button></div></div><div id="jmap"></div>';
+  '<div class="r" id="jed_m"></div><div class="r"><input type="search" id="jed_q" placeholder="🔍 জায়গা খোঁজো" aria-label="জায়গা খোঁজো"><button id="jed_ft" aria-label="এক জায়গা থেকে আরেক জায়গা">➡️</button><button id="jed_pk" aria-label="ডটেড ম্যাপে জেলা বাছো">🗺️</button><button id="jed_st" aria-label="স্টপ বসাও">📍</button><button id="jed_u" aria-label="শেষ বিন্দু মোছো">↩️</button></div></div><div id="jmap"></div>';
  document.body.appendChild(eo);
  var mb=$("jed_m");
  MORD.forEach(function(k){var b=el("button","",MODES[k].e);b.dataset.m=k;b.setAttribute("aria-label",MODES[k].n);b.title=MODES[k].n;b.onclick=function(){mode=k;modeUI()};mb.appendChild(b)});
+ var sb=el("button","","🛣️");sb.id="jed_sn";sb.setAttribute("aria-label","রাস্তা ধরে আঁকো");mb.appendChild(sb);
+ var tb=el("button","","🛰️");tb.id="jed_sat";tb.setAttribute("aria-label","স্যাটেলাইট");mb.appendChild(tb);
  function modeUI(){
-  [].forEach.call(mb.children,function(b){b.classList.toggle("on",b.dataset.m===mode)});
+  [].forEach.call(mb.children,function(b){if(b.dataset.m)b.classList.toggle("on",b.dataset.m===mode)});
   $("jed_sn").classList.toggle("on",snap&&!!MODES[mode].prof);$("jed_sn").style.opacity=MODES[mode].prof?"1":".4";
   $("jed_st").classList.toggle("on",stopMode);$("jed_sat").classList.toggle("on",sat)}
  $("jed_sn").onclick=function(){snap=!snap;modeUI();toast(snap?"রাস্তা ধরে আঁকবে":"নিজে যেমন ছোঁবে তেমন")};
  $("jed_st").onclick=function(){stopMode=!stopMode;modeUI();if(stopMode)toast("ম্যাপে স্টপের জায়গা ছোঁও")};
- $("jed_sat").onclick=function(){sat=!sat;try{localStorage.setItem("locSat",sat?"1":"0")}catch(e){}applyBase();modeUI()};
+ $("jed_sat").onclick=function(){sat=!sat;try{localStorage.setItem("jrSat",sat?"1":"0")}catch(e){}applyBase();modeUI()};
  function loadL(cb){
   if(window.L){cb(null);return}
   var c=document.createElement("link");c.rel="stylesheet";c.href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";document.head.appendChild(c);
@@ -168,6 +175,7 @@
   }).catch(function(){toast("রাস্তা পাওয়া যায়নি, সোজা রেখা দিলাম");return {g:[f,t],to:to}})}
  function onMap(e){
   if(!ed)return;
+  if(qPick){var w=qPick;qPick=null;qs[w]={ll:[r5(e.latlng.lat),r5(e.latlng.lng)]};$("jq_"+w).value="ম্যাপের বিন্দু ✓";qsh.classList.add("on");return}
   if(stopMode){var n=prompt("স্টপের নাম (যেমন: বাসস্ট্যান্ড, ঘাট)");stopMode=false;modeUI();if(n&&n.trim()){ed.stops.push({n:n.trim().slice(0,30),lat:r5(e.latlng.lat),lng:r5(e.latlng.lng)});draw()}return}
   addAnchor([e.latlng.lat,e.latlng.lng])}
  function addAnchor(ll){
@@ -215,6 +223,75 @@
   DB.doc("jgeo/"+id).set({gj:gj,nm:title,from:WHO,t:Date.now()}).then(function(){
    return DB.doc("journeys/"+id).set({t:title,d:date,by:WHO,u:Date.now(),ds:ds,km:Math.round(km*100)/100,ms:ms})}).then(function(){
    $("jed_s").disabled=false;ed.segs=[];ed.stops=[];closeEditor();say("সেভ হয়েছে ✓");logEv("একটা যাত্রা সেভ করেছে 🛤️","memories");loadList()}).catch(function(e){$("jed_s").disabled=false;toast("সমস্যা: "+(e.code||e.message))})};
+
+
+ /* ======================= এক জায়গা থেকে আরেক জায়গা (নাম দিয়ে) ======================= */
+ var qPick=null,qs={a:null,b:null};
+ var qsh=el("div","lsh");qsh.style.zIndex=31;document.body.appendChild(qsh);
+ function geocodeName(q){
+  if(!window.fetch)return Promise.resolve(null);
+  return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=bn&q="+encodeURIComponent(q+", Bangladesh")).then(function(r){return r.json()}).then(function(j){return j&&j[0]?[r5(+j[0].lat),r5(+j[0].lon)]:null}).catch(function(){return null})}
+ function resolveLoc(w){var st=qs[w],t=$("jq_"+w).value.trim();if(st&&st.ll)return Promise.resolve(st.ll);if(!t)return Promise.resolve(null);return geocodeName(t)}
+ function openQuick(){
+  qsh.innerHTML="";qs={a:null,b:null};var c=el("div","c");qsh.appendChild(c);
+  c.appendChild(el("div","serif","➡️ এক জায়গা থেকে আরেক জায়গা")).style.cssText="font-size:1.15rem;margin-bottom:6px";
+  var vr=el("div","chips");c.appendChild(vr);
+  MORD.forEach(function(k){var b=el("button","chip"+(k===mode?" on":""),MODES[k].e+" "+MODES[k].n);b.onclick=function(){mode=k;modeUI();[].forEach.call(vr.children,function(x){x.classList.toggle("on",x===b)})};vr.appendChild(b)});
+  [["a","কোথা থেকে (যেমন: রাজশাহী বিশ্ববিদ্যালয়)"],["b","কোথায় (যেমন: লক্ষ্মীপুর মোড়)"]].forEach(function(f){
+   var row=el("div","");row.style.cssText="display:flex;gap:6px;align-items:center";
+   var i=document.createElement("input");i.type="text";i.id="jq_"+f[0];i.placeholder=f[1];i.maxLength=60;i.style.margin="6px 0";i.setAttribute("aria-label",f[1]);i.oninput=function(){qs[f[0]]=null};
+   var m=el("button","ghost","📍");m.style.cssText="width:44px;flex:none;padding:8px 0";m.setAttribute("aria-label","ম্যাপ থেকে বাছো");m.onclick=function(){qPick=f[0];qsh.classList.remove("on");toast("ম্যাপে জায়গাটা ছুঁয়ে দাও")};
+   row.appendChild(i);row.appendChild(m);c.appendChild(row)});
+  var go=el("button","","রুট বানাও");go.style.marginTop="6px";go.id="jq_go";go.onclick=runQuick;c.appendChild(go);
+  var z=el("button","ghost","✕");z.style.marginTop="8px";z.onclick=function(){qsh.classList.remove("on")};c.appendChild(z);
+  qsh.classList.add("on")}
+ function runQuick(){
+  if(!ed||busy)return;var go=$("jq_go");go.disabled=true;go.textContent="খুঁজছি…";
+  resolveLoc("a").then(function(A){return resolveLoc("b").then(function(B){return [A,B]})}).then(function(x){
+   go.disabled=false;go.textContent="রুট বানাও";
+   if(!x[0]||!x[1]){toast(!x[0]?"শুরুর জায়গা পাওয়া যায়নি":"শেষের জায়গা পাওয়া যায়নি");return}
+   qsh.classList.remove("on");quickRoute(x[0],x[1])})}
+ function quickRoute(A,B){
+  var last=ed.segs[ed.segs.length-1],la=last&&last.a.length?last.a[last.a.length-1]:null,cont=la&&hv(la[0],la[1],A[0],A[1])<.15,seg;
+  if(last&&last.m===mode&&cont)seg=last;
+  else{seg={m:mode,a:[cont?la:A],g:[]};ed.segs.push(seg)}
+  busy=true;toast("রাস্তা খুঁজছি…");
+  geom(mode,seg.a[seg.a.length-1],B).then(function(r){seg.a.push(r.to);seg.g.push(r.g);busy=false;draw();if(map)map.fitBounds([A,r.to],{padding:[60,60]})})}
+ $("jed_ft").onclick=function(){if(!ed)return;openQuick()};
+
+ /* ======================= ডটেড ম্যাপে জেলা বাছা → আসল ম্যাপ সেখানে যায় ======================= */
+ var pkbb=null;
+ function dbb(i){
+  if(!pkbb)pkbb=M.d.map(function(r){var n=r[4].match(/-?\d+\.?\d*/g).map(Number),a=[1e9,1e9,-1e9,-1e9];for(var k=0;k+1<n.length;k+=2){a[0]=Math.min(a[0],n[k]);a[1]=Math.min(a[1],n[k+1]);a[2]=Math.max(a[2],n[k]);a[3]=Math.max(a[3],n[k+1])}return a});
+  var a=pkbb[i],K=150,C=Math.cos(23.7*Math.PI/180);
+  return [[26.7-a[3]/K,a[0]/(C*K)+88.0],[26.7-a[1]/K,a[2]/(C*K)+88.0]]}
+ var pk=el("div","");pk.id="jpk";
+ pk.innerHTML='<div id="jpkb"></div><svg id="jpks" xmlns="http://www.w3.org/2000/svg"><defs><pattern id="jppat" width="5" height="5" patternUnits="userSpaceOnUse"><circle cx="2.5" cy="2.5" r="1" style="fill:var(--rose)" fill-opacity=".55"/></pattern></defs><g id="jpkg"></g></svg><div id="jpkn"></div><button id="jpkx" aria-label="বন্ধ করো">✕</button><div id="jpkz"><button id="jpkp" aria-label="বড় করো">＋</button><button id="jpkm" aria-label="ছোট করো">－</button></div>';
+ document.body.appendChild(pk);
+ var pks=$("jpks"),pc=null;
+ (function(){var h="",base="";M.d.forEach(function(r,i){base+='<path d="'+r[4]+'" style="fill:var(--rose);fill-opacity:.1;stroke:none;pointer-events:none"/>';h+='<path data-i="'+i+'" d="'+r[4]+'"><title>'+esc(r[2])+'</title></path>'});$("jpkg").innerHTML=base+h})();
+ function pkFull(){var A=(pk.clientWidth||360)/(pk.clientHeight||640);return {cx:M.vb[0]+M.vb[2]/2,cy:M.vb[1]+M.vb[3]/2,w:Math.max(M.vb[2]*1.05,M.vb[3]*1.05*A)}}
+ function pkApply(){var A=(pk.clientWidth||360)/(pk.clientHeight||640),h=pc.w/A;pks.setAttribute("viewBox",[pc.cx-pc.w/2,pc.cy-h/2,pc.w,h].map(function(x){return x.toFixed(3)}).join(" "));
+  var sp=7*pc.w/(pk.clientWidth||360),pt=$("jppat");pt.setAttribute("width",sp);pt.setAttribute("height",sp);pt.firstChild.setAttribute("cx",sp/2);pt.firstChild.setAttribute("cy",sp/2);pt.firstChild.setAttribute("r",sp*.22)}
+ function openPicker(){pk.style.display="block";pc=pkFull();pkApply();$("jpkn").textContent="";[].forEach.call(pks.querySelectorAll("path.on"),function(p){p.classList.remove("on")})}
+ function pkZoom(f,fx,fy){var A=(pk.clientWidth||360)/(pk.clientHeight||640),nw=Math.max(M.vb[2]*.05,Math.min(M.vb[2]*1.6,pc.w/f)),oh=pc.w/A,nh=nw/A;pc={cx:pc.cx+(fx-.5)*(pc.w-nw),cy:pc.cy+(fy-.5)*(oh-nh),w:nw};pkApply()}
+ $("jed_pk").onclick=function(){if(!ed)return;openPicker()};
+ $("jpkx").onclick=function(){pk.style.display="none"};
+ $("jpkp").onclick=function(){pkZoom(1.6,.5,.5)};$("jpkm").onclick=function(){pkZoom(1/1.6,.5,.5)};
+ var pp={},pmoved=0;
+ pk.addEventListener("pointerdown",function(e){if(e.target.closest&&e.target.closest("button"))return;pp[e.pointerId]=[e.clientX,e.clientY];pmoved=0;try{pk.setPointerCapture(e.pointerId)}catch(x){}});
+ pk.addEventListener("pointermove",function(e){var p=pp[e.pointerId];if(!p)return;var ks=Object.keys(pp);
+  if(ks.length===1){var k=pc.w/(pk.clientWidth||360);pmoved+=Math.abs(e.clientX-p[0])+Math.abs(e.clientY-p[1]);pc={cx:pc.cx-(e.clientX-p[0])*k,cy:pc.cy-(e.clientY-p[1])*k,w:pc.w};pkApply()}
+  else if(ks.length===2){var o=pp[ks[0]==e.pointerId?ks[1]:ks[0]],d0=Math.hypot(p[0]-o[0],p[1]-o[1]),d1=Math.hypot(e.clientX-o[0],e.clientY-o[1]);pmoved+=99;if(d0>0&&d1>0)pkZoom(d1/d0,.5,.5)}
+  pp[e.pointerId]=[e.clientX,e.clientY]});
+ function pkUp(e){var had=pp[e.pointerId];delete pp[e.pointerId];
+  if(had&&pmoved<10&&!Object.keys(pp).length){var t=document.elementFromPoint(e.clientX,e.clientY),i=t&&t.getAttribute&&t.getAttribute("data-i");
+   if(i!=null&&i!==""){i=+i;[].forEach.call(pks.querySelectorAll("path.on"),function(p){p.classList.remove("on")});t.classList.add("on");$("jpkn").textContent=M.d[i][2];
+    setTimeout(function(){pk.style.display="none";if(map)map.fitBounds(dbb(i),{padding:[20,20]})},350)}}}
+ pk.addEventListener("pointerup",pkUp);pk.addEventListener("pointercancel",function(e){delete pp[e.pointerId]});
+ pk.addEventListener("wheel",function(e){e.preventDefault();var r=pk.getBoundingClientRect();pkZoom(e.deltaY<0?1.25:.8,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)},{passive:false});
+ window.addEventListener("resize",function(){if(pk.style.display==="block"){pc=pkFull();pkApply()}});
+ window.__jrDbb=dbb;
 
  /* ======================= চালানোর ম্যাপ (ডটেড, নিজেদের আঁকা) ======================= */
  var ov=el("div","");ov.id="jov";
