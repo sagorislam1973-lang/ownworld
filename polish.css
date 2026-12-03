@@ -136,3 +136,5 @@ nav button{font-size:.78rem}
 .pdg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pdg label{display:block}.pdg .pdb{display:flex;flex-direction:column;align-items:center;justify-content:center;aspect-ratio:1;border-radius:16px;border:1.5px dashed rgba(224,53,107,.4);background:var(--c2);font-size:.84rem;color:var(--soft);text-align:center;cursor:pointer;overflow:hidden}
 .pdg img{width:100%;height:100%;object-fit:cover}
 @media (prefers-reduced-motion:reduce){.btb span,.btb.arr span{animation:none}}
+
+.dm.plain{background:linear-gradient(180deg,#FFF9FB,#FFEAF2)}.dm.plain .dmr{display:none}.dm.plain .dmb{fill:rgba(224,53,107,.1)}.dm.plain .dmd path{stroke:#fff}

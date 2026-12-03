@@ -4,6 +4,7 @@
 (function(){
  var CAP=1073741824,WARN=.8,LIM=1000,PAGE=20,OVH=100,BATCH=400;
  var COLS=[
+  ["phmap","🖼️ ছবির ম্যাপ",function(x){return (x.nm||"জেলা")+" ("+who(x.by)+")"}],
   ["bottles","🍾 বোতলের চিঠি",function(x){return who(x.from)+": "+(x.text||"").slice(0,30)}],
   ["lanterns","🏮 ফানুস",function(x){return who(x.from)+": "+(x.text||"").slice(0,30)}],
   ["chat","💬 চ্যাট মেসেজ",function(x){return who(x.from)+": "+(x.text||"")}],
