@@ -33,7 +33,7 @@
 
  /* ---------- কার্ড ১: আমাদের পথচলা ---------- */
  var sc=el("div","card");sc.id="sp";
- sc.innerHTML='<div class="serif" style="font-size:1.15rem;margin-bottom:6px">💞 আমাদের পথচলা</div><div id="spb"></div>'+
+ sc.innerHTML='<div class="serif" style="font-size:1.15rem;margin-bottom:6px">💞 আমাদের পথচলা</div><div id="spj"></div><div id="spb"></div>'+
   '<button class="ghost" id="spe" style="margin-top:10px">✏️ তারিখ ও জন্মদিন বদলাও</button>'+
   '<div id="spx" style="display:none;margin-top:10px">'+
   '<span class="hint">বর্ষপূর্তির তারিখ (শুরুর দিন)</span><input type="date" id="spa" aria-label="বর্ষপূর্তির তারিখ">'+
@@ -46,6 +46,7 @@
   '<button class="ghost" id="spca">যোগ করো</button></div><p class="note" id="spn"></p>';
  var anchor=$("ml")||$("qs")||document.querySelector("#home .hero");
  anchor.insertAdjacentElement("afterend",sc);
+ if(window.PJ)PJ.mount($("spj"));
  function say(t){$("spn").textContent=t}
 
  function items(t){
@@ -63,7 +64,8 @@
   var b=$("spb");b.innerHTML="";
   if(spErr){b.appendChild(el("div","hint","সমস্যা: "+spErr))}
   var t=today(),ann=(sp&&sp.annv)||DEF_ANN,a=pd(ann),total=diff(t,a);
-  if(total<0){b.appendChild(el("div","hint","শুরুর তারিখ ভবিষ্যতে, তারিখটা ঠিক করো।"))}
+  if(total<0){if(window.PJ)PJ.set(null);b.appendChild(el("div","hint","শুরুর তারিখ ভবিষ্যতে, তারিখটা ঠিক করো।"))}
+  else if(window.PJ){PJ.set(ann)}
   else{
    b.appendChild(el("div","spbig",bn(total)+" দিন"));
    var r=ymd(a,t);
