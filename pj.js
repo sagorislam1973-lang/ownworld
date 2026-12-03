@@ -15,9 +15,9 @@
  ".pj .ring{animation:pjrg 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes pjrg{50%{transform:scale(1.35);opacity:.4}}"+
  ".pj .ms{cursor:pointer}.pj .ms.r{filter:drop-shadow(0 0 5px var(--rose))}"+
  ".pjh{position:absolute;left:6%;top:5%;pointer-events:none}"+
- ".pjn{font-family:'Tiro Bangla',Georgia,serif;font-size:clamp(34px,11vw,48px);line-height:1.15;color:var(--rose);background:linear-gradient(180deg,var(--rose),var(--rose2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}"+
- ".pjy{font-size:clamp(10px,3vw,13px);color:var(--soft);line-height:1.3}"+
- ".pjt{position:absolute;pointer-events:none;z-index:3;padding:5px 12px;border-radius:14px;font-size:clamp(10px,3vw,13px);line-height:1.4;text-align:center;white-space:nowrap;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 18px -6px rgba(224,53,107,.4);transform:translate(-50%,calc(-100% - 26px))}"+
+ ".pjn{font-family:'Tiro Bangla',Georgia,serif;font-size:clamp(26px,8vw,34px);line-height:1.15;color:var(--rose);background:linear-gradient(180deg,var(--rose),var(--rose2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}"+
+ ".pjy{font-size:clamp(9px,2.6vw,11px);color:var(--soft);line-height:1.3}"+
+ ".pjt{position:absolute;pointer-events:none;z-index:3;padding:3px 9px;border-radius:11px;font-size:clamp(8.5px,2.4vw,10.5px);line-height:1.4;text-align:center;white-space:nowrap;color:var(--ink);background:var(--glass);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);box-shadow:0 6px 18px -6px rgba(224,53,107,.4);transform:translate(-50%,calc(-100% - 24px))}"+
  ".pjt.below{transform:translate(-50%,28px)}.pjt b{color:var(--rose);font-weight:600}.pjt i{font-style:normal;color:var(--soft)}"+
  ".pj button.pjnow{position:absolute;right:5%;top:5%;z-index:4;width:auto;padding:5px 14px;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .3s}.pj button.pjnow.on{opacity:1;pointer-events:auto}"+
  ".pjhint{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);font-size:clamp(9px,2.6vw,11.5px);color:var(--soft);pointer-events:none;transition:opacity .6s;white-space:nowrap}";

@@ -12,18 +12,27 @@
 
  var st=document.createElement("style");
  st.textContent=".mlg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0 6px}"+
-  ".mld{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;min-width:0}"+
-  ".mld .e{font-size:1.9rem;line-height:1.2}"+
-  ".mld b{display:block;font-weight:600;line-height:1.35}"+
-  ".mld .hint{display:block;line-height:1.35;word-break:break-word}"+
-  ".mld.r{border-color:#e0243f}.mld.y{border-color:#d9a400}.mld.g{border-color:#2ecc71}";
+  ".mld{padding:6px 4px 4px;min-width:0;text-align:center;--oc:#9a8a92}"+
+  ".mld.g{--oc:#2ecc71}.mld.y{--oc:#f5b800}.mld.r{--oc:#e0243f}"+
+  ".mld b{display:block;font-weight:600;line-height:1.35;color:var(--oc)}"+
+  ".mld .hint{display:block;line-height:1.35;word-break:break-word}.mld .nm{font-weight:600;color:var(--ink)}"+
+  ".oa{position:relative;width:84px;height:84px;margin:12px auto 10px}"+
+  ".og{position:absolute;inset:-20px;border-radius:50%;background:radial-gradient(circle,var(--oc) 0%,transparent 68%);opacity:.5;animation:orbp 3.2s ease-in-out infinite}"+
+  ".mld.n .og{animation:none;opacity:.12}.mld.r .og{animation-duration:1.3s;opacity:.65}"+
+  "@keyframes orbp{0%,100%{transform:scale(.86);opacity:.35}50%{transform:scale(1.08);opacity:.75}}"+
+  ".oi{position:absolute;inset:0;border-radius:50%;border:3px solid var(--oc);box-shadow:0 0 18px var(--oc),inset 0 0 10px rgba(255,255,255,.4);overflow:hidden;background:var(--glass);display:flex;align-items:center;justify-content:center;font-size:2rem}"+
+  ".oi img{width:100%;height:100%;object-fit:cover}"+
+  ".tlb{display:flex;justify-content:center;gap:12px;width:fit-content;margin:10px auto 8px;padding:7px 12px;border-radius:999px;background:rgba(48,18,36,.82);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}"+
+  ".tlb button.tl{width:30px;height:30px;padding:0;border-radius:50%;border:0;background:var(--c);opacity:.3;box-shadow:none;transition:opacity .25s,box-shadow .25s,transform .25s}"+
+  ".tlb button.tl.g{--c:#2ecc71}.tlb button.tl.y{--c:#f5b800}.tlb button.tl.r{--c:#e0243f}"+
+  ".tlb button.tl.on{opacity:1;transform:scale(1.12);box-shadow:0 0 14px var(--c),inset 0 0 0 2px rgba(255,255,255,.55)}";
  document.head.appendChild(st);
 
  var card=document.createElement("div");card.className="card";card.id="ml";
  card.innerHTML='<div class="serif" style="font-size:1.15rem">এখনকার আলো</div>'+
   '<div class="mlg"><div class="mld" id="mlp"></div><div class="mld" id="mlm"></div></div>'+
   '<div class="hint">আমার আলো বেছে নাও (বাধ্যতামূলক নয়, যেকোনো সময় বদলানো যাবে)</div>'+
-  '<div class="chips" id="mlc"></div>'+
+  '<div class="tlb" id="mlc"></div>'+
   '<button class="ghost" id="mlx">আলো সরিয়ে ফেলো</button><p class="note" id="mln"></p>';
  var anchor=$("qs")||document.querySelector("#home .hero");
  anchor.insertAdjacentElement("afterend",card);
@@ -35,16 +44,20 @@
  function ago(ms){var m=Math.floor(ms/60000);if(m<1)return "এইমাত্র";if(m<60)return bn(m)+" মিনিট আগে";var h=Math.floor(m/60);if(h<24)return bn(h)+" ঘণ্টা আগে";return bn(Math.floor(h/24))+" দিন আগে"}
  function say(t){$("mln").textContent=t}
 
+ function syncOrbs(){[["mlm","avMe","🙂"],["mlp","avPt","💗"]].forEach(function(a){var b=$(a[0]);if(!b)return;var oi=b.querySelector(".oi");if(!oi)return;
+   var im=document.querySelector("#"+a[1]+" img"),u=im?im.src:"";if(oi.getAttribute("data-u")===u&&oi.firstChild)return;oi.setAttribute("data-u",u);oi.innerHTML="";
+   if(u){var i=document.createElement("img");i.src=u;i.alt="";oi.appendChild(i)}else oi.textContent=a[2]})}
  function fill(box,title,o,loaded,err){
-  box.innerHTML="";box.className="mld";
+  var l=loaded&&!err&&o&&L[o.c];
+  box.className="mld "+(l?o.c:"n");box.innerHTML="";
   function add(tag,cls,t){var d=document.createElement(tag);if(cls)d.className=cls;d.textContent=t;box.appendChild(d)}
-  add("div","hint",title);
-  if(err){add("div","hint","সমস্যা: "+err);return}
-  if(!loaded){add("div","hint","লোড হচ্ছে…");return}
-  var l=o&&L[o.c];
-  if(!l){add("div","e","⚪");add("b","","কিছু বেছে নেয়নি");return}
-  box.classList.add(o.c);
-  add("div","e",l[0]);add("b","",l[1]);add("span","hint",l[2]);add("span","hint","আপডেট: "+ago(Date.now()-o.t))}
+  var oa=document.createElement("div");oa.className="oa";oa.innerHTML='<i class="og"></i><div class="oi"></div>';box.appendChild(oa);
+  add("div","hint nm",title);
+  if(err)add("div","hint","সমস্যা: "+err);
+  else if(!loaded)add("div","hint","লোড হচ্ছে…");
+  else if(!l)add("b","","কিছু বেছে নেয়নি");
+  else{add("b","",l[1]);add("span","hint",l[2]);add("span","hint","আপডেট: "+ago(Date.now()-o.t))}
+  syncOrbs()}
 
  /* Red হলে রোম্যান্টিক/ইন্টারঅ্যাক্টিভ অংশ লুকানো */
  function apply(){
@@ -57,8 +70,8 @@
  function chipsRender(){
   var box=$("mlc");box.innerHTML="";
   ["g","y","r"].forEach(function(k){
-   var b=document.createElement("button");b.className="chip"+(mine&&mine.c===k?" on":"");
-   b.textContent=L[k][0]+" "+L[k][1];b.setAttribute("aria-label",L[k][1]+": "+L[k][2]);
+   var on=!!(mine&&mine.c===k),b=document.createElement("button");b.className="tl "+k+(on?" on":"");
+   b.setAttribute("aria-label",L[k][1]+": "+L[k][2]);b.setAttribute("aria-pressed",on?"true":"false");
    b.onclick=function(){setMood(k)};box.appendChild(b)})}
 
  function render(){
@@ -67,6 +80,7 @@
   fill($("mlm"),"আমার আলো",mine,ld.m,er.m);
   chipsRender();apply()}
  render();
+ setInterval(syncOrbs,2000);
  setInterval(function(){fill($("mlp"),(PW&&PN[PW]?PN[PW]:"ওর")+"র আলো",pt,ld.p,er.p);fill($("mlm"),"আমার আলো",mine,ld.m,er.m)},60000);
 
  function setMood(k){

@@ -9,7 +9,17 @@
  var sp=null,spErr="",msgT="",ran=false,remDone=false,lastNext=undefined,lastR=0;
 
  var st=document.createElement("style");
- st.textContent=".spbig{font-family:'Tiro Bangla',Georgia,serif;font-size:2rem;color:var(--rose);line-height:1.25}"+
+ st.textContent=
+  ".rgs{display:flex;justify-content:space-around;gap:6px;margin:2px 0 10px}"+
+  ".rg{flex:1;min-width:0;text-align:center}"+
+  ".rg svg{width:100%;max-width:104px;display:block;margin:0 auto;overflow:visible}"+
+  ".rg .t{fill:none;stroke:var(--line);stroke-width:7}"+
+  ".rg .p{fill:none;stroke-width:7;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1)}"+
+  ".rg .n{font-family:'Tiro Bangla',Georgia,serif;font-size:22px;fill:var(--ink);text-anchor:middle}"+
+  ".rg .u{font-size:9px;fill:var(--soft);text-anchor:middle}"+
+  ".rg .cp{font-size:.82rem;line-height:1.3;margin-top:2px}.rg .cd{font-size:.7rem;color:var(--soft);line-height:1.2}"+
+  ".rg.soon svg{animation:rgl 1.6s ease-in-out infinite}@keyframes rgl{0%,100%{filter:drop-shadow(0 0 2px var(--rc))}50%{filter:drop-shadow(0 0 11px var(--rc))}}"+
+  ".spbig{font-family:'Tiro Bangla',Georgia,serif;font-size:2rem;color:var(--rose);line-height:1.25}"+
   ".spr{border-top:1px solid var(--line);padding:8px 0;font-size:.97rem}"+
   ".spr.soon{color:var(--rose);font-weight:600}"+
   ".mcc{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 8px}"+
@@ -33,7 +43,7 @@
 
  /* ---------- কার্ড ১: আমাদের পথচলা ---------- */
  var sc=el("div","card");sc.id="sp";
- sc.innerHTML='<div class="serif" style="font-size:1.15rem;margin-bottom:6px">💞 আমাদের পথচলা</div><div id="spj"></div><div id="spb"></div>'+
+ sc.innerHTML='<div class="serif" style="font-size:1.15rem;margin-bottom:6px">💞 আমাদের পথচলা</div><div id="spj"></div><div id="sprg" class="rgs"></div><div id="spb"></div>'+
   '<button class="ghost" id="spe" style="margin-top:10px">✏️ তারিখ ও জন্মদিন বদলাও</button>'+
   '<div id="spx" style="display:none;margin-top:10px">'+
   '<span class="hint">বর্ষপূর্তির তারিখ (শুরুর দিন)</span><input type="date" id="spa" aria-label="বর্ষপূর্তির তারিখ">'+
@@ -52,13 +62,33 @@
  function items(t){
   var a=[],ann=(sp&&sp.annv)||DEF_ANN,bd=(sp&&sp.bd)||{};
   var n=nextOcc(ann,t),yrs=n.getFullYear()-pd(ann).getFullYear();
-  a.push({k:"ann",label:yrs>0?"💞 "+bn(yrs)+" বছরের বর্ষপূর্তি":"💞 বর্ষপূর্তি",d:diff(n,t),date:iso(n)});
+  a.push({k:"ann",yrs:yrs,label:yrs>0?"💞 "+bn(yrs)+" বছরের বর্ষপূর্তি":"💞 বর্ষপূর্তি",d:diff(n,t),date:iso(n)});
   ["sagor","shima"].forEach(function(k){
-   if(bd[k]){var o=nextOcc(bd[k],t);a.push({k:"bd",label:"🎂 "+PN[k]+"র জন্মদিন",d:diff(o,t),date:iso(o)})}});
+   if(bd[k]){var o=nextOcc(bd[k],t);a.push({k:"bd",who:k,label:"🎂 "+PN[k]+"র জন্মদিন",d:diff(o,t),date:iso(o)})}});
   ((sp&&sp.custom)||[]).forEach(function(c){
    var d0=pd(c.d),o=c.y?nextOcc(c.d,t):d0,dd=diff(o,t);
    a.push({k:"c",id:c.id,raw:c,label:"⭐ "+c.t,d:dd,date:iso(o),past:dd<0,yearly:!!c.y})});
   return a}
+
+ /* জন্মদিন ও বর্ষপূর্তি: কাউন্টডাউন রিং */
+ var rgSig="";
+ function renderRings(arr){
+  var box=$("sprg"),t=today(),by={};
+  arr.forEach(function(x){by[x.k==="ann"?"ann":x.who]=x});
+  var ord=[by.sagor,by.shima,by.ann].filter(Boolean);
+  var sig=iso(t)+"|"+ord.map(function(x){return x.k+x.d+x.date}).join("|");
+  if(sig===rgSig)return;rgSig=sig;box.innerHTML="";
+  var C=2*Math.PI*42,cols={sagor:["#6aa5ff","#2563EB"],shima:["#ff8fb1","#E0356B"],ann:["#F0C070","#E0356B"]},bars=[];
+  ord.forEach(function(x,i){
+   var key=x.k==="ann"?"ann":x.who,o=pd(x.date),pv=new Date(o.getFullYear()-1,o.getMonth(),o.getDate()),per=Math.max(1,diff(o,pv)),
+    fr=x.d<=0?1:Math.max(0,Math.min(1,1-x.d/per)),cl=cols[key],gid="rgg"+i;
+   var w=el("div","rg"+(x.d<=7?" soon":""));w.style.setProperty("--rc",cl[1]);
+   w.innerHTML='<svg viewBox="0 0 100 100" role="img" aria-label="'+(x.d===0?"আজ":bn(x.d)+" দিন বাকি")+'"><defs><linearGradient id="'+gid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="'+cl[0]+'"/><stop offset="1" stop-color="'+cl[1]+'"/></linearGradient></defs>'+
+    '<circle class="t" cx="50" cy="50" r="42"/><circle class="p" cx="50" cy="50" r="42" stroke="url(#'+gid+')" stroke-dasharray="'+C+'" stroke-dashoffset="'+C+'"/>'+
+    (x.d===0?'<text class="n" x="50" y="60">🎉</text>':'<text class="n" x="50" y="54">'+bn(x.d)+'</text><text class="u" x="50" y="68">দিন বাকি</text>')+'</svg>'+
+    '<div class="cp">'+(x.k==="ann"?"💞 "+bn(x.yrs)+" বছর":"🎂 "+PN[x.who])+'</div><div class="cd">'+o.toLocaleDateString("bn-BD",{day:"numeric",month:"long"})+'</div>';
+   box.appendChild(w);bars.push([w.querySelector(".p"),C*(1-fr)])});
+  requestAnimationFrame(function(){requestAnimationFrame(function(){bars.forEach(function(b){b[0].style.strokeDashoffset=b[1]})})})}
 
  function renderSp(){
   var b=$("spb");b.innerHTML="";
@@ -70,7 +100,9 @@
    b.appendChild(el("div","spbig",bn(total)+" দিন"));
    var r=ymd(a,t);
    b.appendChild(el("div","hint","একসাথে পথচলা, "+bn(r[0])+" বছর "+bn(r[1])+" মাস "+bn(r[2])+" দিন ("+fd(ann)+" থেকে)"))}
-  var list=items(t).filter(function(x){return !x.past}).sort(function(p,q){return p.d-q.d});
+  var all=items(t).filter(function(x){return !x.past}).sort(function(p,q){return p.d-q.d});
+  renderRings(all.filter(function(x){return x.k!=="c"}));
+  var list=all.filter(function(x){return x.k==="c"});
   list.forEach(function(x){
    var row=el("div","spr"+(x.d<=7?" soon":""));
    row.appendChild(document.createTextNode(x.label+": "+(x.d===0?"🎉 আজ!":dl(x.d))+" · "+fd(x.date)));
