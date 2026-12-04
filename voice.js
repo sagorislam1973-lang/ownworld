@@ -78,7 +78,7 @@
  function send(d,mt,secs){
   var t=Date.now();
   DB.collection("vm").add({from:WHO,t:t,mime:mt,d:d}).then(function(ref){
-   if(typeof pushPartner==="function")pushPartner();
+   if(typeof pushPartner==="function")pushPartner({text:"🎙️ ভয়েস পাঠিয়েছে",tab:"chat"});
    return DB.collection("chat").add({from:WHO,text:"🎙️ ভয়েস মেসেজ ("+dur2(secs)+")",vm:ref.id,dur:Math.round(secs),t:Date.now()})
   }).catch(function(e){toast("ভয়েস পাঠানো যায়নি: "+(e.code||""))})}
  mic.addEventListener("pointerdown",function(e){e.preventDefault();begin(e)});

@@ -300,17 +300,18 @@ mk2(T+'🔔 নোটিফিকেশন</div><p class="hint" style="margin:0 
 var ICON=['<path d="M3 11l9-8 9 8M5 10v10h14V10"/>','<rect x="5" y="3" width="12" height="17" rx="2"/><path d="M9 21h9a2 2 0 002-2V8"/>','<rect x="3" y="8" width="18" height="10" rx="5"/><path d="M8 11v4M6 13h4M16 12h.01M18 14h.01"/>','<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>','<path d="M12 20s-7-4.4-7-10a4 4 0 017-2.5A4 4 0 0119 10c0 5.6-7 10-7 10z"/>','<path d="M3 8a2 2 0 002-2h14a2 2 0 002 2v3a2 2 0 000 4v3a2 2 0 00-2 2H5a2 2 0 00-2-2v-3a2 2 0 000-4z"/>'];
 document.querySelectorAll("nav button").forEach(function(b,i){var s=b.querySelector("span");if(s){var v=document.createElement("span");v.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[i]+'</svg>';b.replaceChild(v,s)}});
 
-function notify(t,tag){
+function notify(t,tag,dest){
  try{if(navigator.vibrate&&!document.hidden)navigator.vibrate([120,60,120])}catch(e){}
  if(localStorage.getItem("ntfyOn")==="1")return;
  if(!("Notification" in window)||Notification.permission!=="granted"||!document.hidden||!navigator.serviceWorker)return;
- navigator.serviceWorker.getRegistration().then(function(r){if(r)r.showNotification("আমাদের পৃথিবী",{body:t,tag:tag||("ap-"+Date.now())})});
+ navigator.serviceWorker.getRegistration().then(function(r){if(r)r.showNotification("আমাদের পৃথিবী",{body:t,tag:tag||("ap-"+Date.now()),icon:"icon-192.png",data:{go:dest?(dest.tab||"home")+(dest.sub?"/"+dest.sub:""):"home"}})});
 }
 function logEv(text,tab,sub){if(!DB||!WHO)return;DB.collection("events").add({from:WHO,text:text,tab:tab||"home",sub:sub||"",t:Date.now()}).catch(function(){})}
 var pushTopic=null,pushT=0;
-function pushPartner(){
+function pushPartner(o){
  if(!pushTopic||!WHO)return;var n=Date.now();if(n-pushT<10000)return;pushT=n;
- try{fetch("https://ntfy.sh",{method:"POST",body:JSON.stringify({topic:pushTopic,title:"আমাদের পৃথিবী 💗",message:PN[WHO]+" কিছু করেছে",tags:["heart"],click:location.href.split("#")[0]})}).catch(function(){})}catch(e){}
+ o=o||{};var go=(o.tab||"home")+(o.sub?"/"+o.sub:"");
+ try{fetch("https://ntfy.sh",{method:"POST",body:JSON.stringify({topic:pushTopic,title:"আমাদের পৃথিবী 💗",message:PN[WHO]+" "+(o.text||"কিছু করেছে"),tags:["heart"],click:location.href.split("#")[0]+"#go="+encodeURIComponent(go)})}).catch(function(){})}catch(e){}
 }
 var toastT=null,toastEl=null;
 function toast(t,fn){
@@ -507,7 +508,7 @@ start=function(){
    var b=document.createElement("button");b.className="ev"+(e.t>seen?" new":"");
    b.textContent=PN[e.from]+" "+e.text;
    var sm=document.createElement("small");sm.textContent=ft(e.t);b.appendChild(sm);
-   b.onclick=function(){closeAct();goTab(e.tab||"home");if(e.sub==="letters")showLetters()};
+   b.onclick=function(){closeAct();if(window.GO)GO(e);else{goTab(e.tab||"home");if(e.sub==="letters")showLetters()}};
    l.appendChild(b)})
  }
  function openAct(){renderEv();act.style.display="flex"}
@@ -522,7 +523,7 @@ start=function(){
   var c=DB.collection.bind(DB);
   DB.collection=function(n){var r=c(n);
    if(MAP[n]){var a=r.add.bind(r);r.add=function(o){var m=MAP[n];logEv(m[0],m[1],m[2]);return a(o)}}
-   if(n==="events"){var a2=r.add.bind(r);r.add=function(o){pushPartner();return a2(o)}}
+   if(n==="events"){var a2=r.add.bind(r);r.add=function(o){pushPartner(o);return a2(o)}}
    return r}
  }
  $("think").addEventListener("click",function(){logEv("তোমাকে ভাবছে 💞","home")},true);
@@ -580,7 +581,7 @@ start=function(){
   DB.collection("events").orderBy("t","desc").limit(30).onSnapshot(function(qs){
    evs=[];qs.forEach(function(d){var x=d.data();if(x.from!==WHO)evs.push(x)});badge();if(act.style.display==="flex")renderEv();
    if(evInit)qs.docChanges().forEach(function(c){if(c.type!=="added")return;var x=c.doc.data();
-    if(x.from!==WHO&&x.t>bootT){var t=PN[x.from]+" "+x.text;toast("🔔 "+t,function(){goTab(x.tab||"home");if(x.sub==="letters")showLetters()});notify(t,c.doc.id)}});
+    if(x.from!==WHO&&x.t>bootT){var t=PN[x.from]+" "+x.text;toast("🔔 "+t,function(){if(window.GO)GO(x);else{goTab(x.tab||"home");if(x.sub==="letters")showLetters()}});notify(t,c.doc.id,x)}});
    evInit=true});
   DB.collection("letters").where("for","==",WHO).onSnapshot(function(qs){
    var a=rL("lrc",qs,true),n=a.filter(function(o){return !o.x.opened&&!(o.x.openOn&&o.x.openOn>TODAY)}).length;
@@ -1068,7 +1069,7 @@ start=function(){
   if(near||fs)l.scrollTop=l.scrollHeight}
  function send(t){
   t=(t||"").trim();if(!t||!DB)return;
-  pushPartner();DB.collection("chat").add({from:WHO,text:t.slice(0,500),t:Date.now()}).catch(function(e){toast("মেসেজে সমস্যা: "+e.code)})}
+  pushPartner({text:"💬 মেসেজ পাঠিয়েছে",tab:"chat"});DB.collection("chat").add({from:WHO,text:t.slice(0,500),t:Date.now()}).catch(function(e){toast("মেসেজে সমস্যা: "+e.code)})}
  function markSeen(){
   seenLocal=Date.now();localStorage.setItem("chatSeen",seenLocal);badge();
   if(DB&&WHO)DB.doc("meta/chatseen_"+WHO).set({t:seenLocal}).catch(function(){})}
@@ -1090,7 +1091,7 @@ start=function(){
     if(c.type!=="added")return;var x=c.doc.data();
     if(x.from===WHO||x.t<=bootT)return;
     if(open&&!document.hidden){markSeen()}
-    else{var t=PN[x.from]+": "+x.text.slice(0,80);toast("💬 "+t,openC);notify(t,"chat-"+c.doc.id)}});
+    else{var t=PN[x.from]+": "+x.text.slice(0,80);toast("💬 "+t,openC);notify(t,"chat-"+c.doc.id,{tab:"chat"})}});
    cinit=true;render();badge()},function(e){toast("চ্যাটে সমস্যা: "+e.code)});
   DB.doc("meta/typing_"+PW).onSnapshot(function(s){var d=s.data();typT=d?d.t:0;status()});
   DB.doc("meta/chatseen_"+PW).onSnapshot(function(s){var d=s.data();ptSeenT=d?d.t:0;render()});

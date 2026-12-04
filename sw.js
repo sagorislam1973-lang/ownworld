@@ -2,7 +2,7 @@
    • পেজ (navigation): আগে নেটওয়ার্ক, না পেলে ক্যাশ। তাই ইন্টারনেট থাকলে সবসময় নতুন ভার্সন পাবে।
    • অ্যাপের ফাইল ও Firebase SDK/ফন্ট: ক্যাশ থেকে দ্রুত দেখায়, পেছনে নতুনটা এনে রাখে।
    • Firestore/Auth/ntfy/ম্যাপ টাইল/YouTube: কখনো ক্যাশ হয় না (সরাসরি নেটওয়ার্ক)। */
-var CACHE = 'ap-v2';
+var CACHE = 'ap-v3';
 var EXT = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 
 self.addEventListener('install', function (e) {
@@ -55,10 +55,15 @@ self.addEventListener('fetch', function (e) {
 
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
+  var go = (e.notification.data && e.notification.data.go) || 'home';
   e.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
-      if (list.length) return list[0].focus();
-      return self.clients.openWindow('./');
+      if (list.length) {
+        var c = list[0];
+        try { c.postMessage({ go: go }); } catch (x) {}
+        return c.focus();
+      }
+      return self.clients.openWindow('./#go=' + encodeURIComponent(go));
     })
   );
 });
