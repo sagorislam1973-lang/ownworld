@@ -24,8 +24,8 @@
    if(!s.exists){btn.textContent="❌";toast("অডিওটা মুছে গেছে");return}
    cache[id]=s.data().d;go(cache[id])}).catch(function(e){btn.textContent="▶️";toast("লোড হয়নি: "+(e.code||"")) })}
  window.LVvm=function(bubble,txSpan,x){
-  var w=LV.el("span");w.style.cssText="display:inline-flex;align-items:center;gap:10px";
-  var b=LV.el("button","chip","▶️");b.dataset.vm=x.vm;b.style.cssText="padding:4px 14px;font-size:1.1rem;color:inherit";
+  var w=LV.el("span");w.style.cssText="display:inline-flex;align-items:center;gap:6px;font-size:.8rem";
+  var b=LV.el("button","chip","▶️");b.dataset.vm=x.vm;b.style.cssText="padding:2px 9px;font-size:.85rem;color:inherit";
   b.setAttribute("aria-label","ভয়েস মেসেজ চালাও");b.onclick=function(){toggle(x.vm,b)};
   var l=LV.el("span","","🎙️ "+dur2(x.dur||0));
   w.appendChild(b);w.appendChild(l);txSpan.textContent="";txSpan.appendChild(w);
@@ -33,9 +33,9 @@
 
  /* ---------- রেকর্ডার ---------- */
  var mic=LV.el("button","chip","🎙️");mic.id="vmic";mic.setAttribute("aria-label","ভয়েস মেসেজ রেকর্ড করতে চেপে ধরে রাখো");
- mic.style.cssText="touch-action:none;user-select:none;-webkit-user-select:none;font-size:1.3rem;padding:6px 12px";
+ mic.style.cssText="touch-action:none;user-select:none;-webkit-user-select:none;font-size:1rem;padding:4px 9px";
  var bar=LV.el("div","","");bar.id="vbar";bar.setAttribute("role","status");
- bar.style.cssText="display:none;text-align:center;padding:8px;background:#e0243f;color:#fff;font-weight:600";
+ bar.style.cssText="display:none;text-align:center;padding:4px 8px;background:#e0243f;color:#fff;font-weight:600;font-size:.72rem";
  var chb=$("chb");chb.parentNode.insertBefore(mic,chb);$("chatov").insertBefore(bar,$("chatov").lastElementChild);
  mic.addEventListener("contextmenu",function(e){e.preventDefault()});
 

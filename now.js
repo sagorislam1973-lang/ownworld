@@ -5,7 +5,7 @@
  var MO=typeof MOODS!=="undefined"?MOODS:[],LC={g:"#2ecc71",y:"#f5b800",r:"#e0243f"},LN={g:"Green",y:"Yellow",r:"Red"};
  var RM=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
  var S={m:{mood:null,st:null,li:null,av:""},p:{mood:null,st:null,li:null,av:"",on:false,seen:""}},ran=false,lastPing=0,firstSnap=true,cool=0,tt=0;
- var HINT="তোমার ছবি: ট্যাপ = ফিলিং, চেপে ধরা = আরও · ওর ছবি: ট্যাপ = 💗";
+ var HINT="";
 
  var st=document.createElement("style");
  st.textContent=
@@ -52,6 +52,34 @@
  ".nsp .chips{margin:6px 0}.nsp .chip{padding:5px 10px;font-size:.82rem}.nsp .hint{font-size:.72rem}"+
  ".nsp button.ghost{padding:9px 14px;font-size:.85rem}.nsf{display:flex;gap:8px;margin-top:12px}"+
  "@media (prefers-reduced-motion:reduce){.nwgl,.nwl1{animation:none}}";
+
+ st.textContent+=
+ ".nw{padding:14px 14px 12px!important;border-radius:24px!important;background:linear-gradient(165deg,var(--glass),rgba(255,255,255,.03))!important;border:1px solid var(--line)!important;box-shadow:0 14px 34px -18px rgba(224,53,107,.45)!important}"+
+ ".nwh{margin-bottom:6px!important}.nwh span{font-size:.66rem!important;letter-spacing:.16em!important;text-transform:uppercase;opacity:.9}"+
+ ".nwg{grid-template-columns:112px 1fr 112px!important;padding-top:0;transition:padding-top .45s cubic-bezier(.2,.9,.3,1)}.nwg.tk{padding-top:34px}"+
+ ".nwo{width:78px!important;height:78px!important;margin:6px auto 8px!important}"+
+ ".nwo:before{content:'';position:absolute;inset:-6px;border-radius:50%;border:1px solid var(--oc);opacity:.35;pointer-events:none}"+
+ "#nwM .nwo{cursor:default}"+
+ ".nwn{font-size:.8rem!important;font-weight:600;color:var(--ink)!important;letter-spacing:.01em}"+
+ ".nws{display:inline-block;max-width:100%;box-sizing:border-box;margin-top:5px!important;padding:3px 10px;border-radius:999px;background:var(--glass);border:1px solid var(--line);font-size:.68rem!important}"+
+ ".nws.e{background:none;border-color:transparent;padding:3px 0}"+
+ ".nwt{font-size:.62rem!important;margin-top:3px!important}"+
+ ".nwtk{position:absolute;left:50%;top:-33px;z-index:8;display:flex;align-items:center;gap:5px;white-space:nowrap;padding:5px 11px 5px 8px;border-radius:999px;background:linear-gradient(135deg,#ff6f9c,#e0356b);color:#fff;font-size:.66rem;font-weight:600;letter-spacing:.01em;box-shadow:0 8px 20px -6px rgba(224,53,107,.7);opacity:0;pointer-events:none;transform:translateX(-50%) scale(.5);transform-origin:50% 120%}"+
+ ".nwtk:after{content:'';position:absolute;left:50%;bottom:-3px;width:8px;height:8px;background:#e0356b;transform:translateX(-50%) rotate(45deg);border-radius:0 0 2px 0}"+
+ ".nwtk.on{pointer-events:auto;cursor:pointer;animation:nwtkIn .7s cubic-bezier(.3,1.5,.5,1) forwards,nwtkF 3.2s ease-in-out .8s infinite}"+
+ ".nwtk.out{animation:nwtkOut .35s ease-in forwards}"+
+ ".nwtkh{font-weight:400;font-size:.8rem;display:inline-block;animation:nwbt 1.1s ease-in-out infinite}"+
+ ".nwtkt{display:inline-block;clip-path:inset(0 100% 0 0);animation:nwrv .8s steps(14,end) .3s forwards}"+
+ "@keyframes nwtkIn{0%{opacity:0;transform:translateX(-50%) translateY(14px) scale(.5)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}"+
+ "@keyframes nwtkF{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-3px)}}"+
+ "@keyframes nwtkOut{to{opacity:0;transform:translateX(-50%) translateY(-8px) scale(.85)}}"+
+ "@keyframes nwbt{0%,100%{transform:scale(1)}50%{transform:scale(1.28)}}"+
+ "@keyframes nwrv{to{clip-path:inset(0 0 0 0)}}"+
+ /* ভয়েস নোট ছোট */
+ ".sl:has(#vrec){padding:7px 12px!important;margin-bottom:8px!important}.sl:has(#vrec) #vn:empty{display:none}.sl:has(#vrec) #vl audio{height:28px}"+
+ "#vrec{font-size:.68rem!important;padding:4px 10px!important;border-radius:999px!important}"+
+ "#vmic{font-size:1rem!important;padding:4px 9px!important}#vbar{padding:4px 8px!important;font-size:.72rem}"+
+ "@media (prefers-reduced-motion:reduce){.nwtk.on,.nwtkh,.nwtkt{animation:none!important;clip-path:none;opacity:1;transform:translateX(-50%)}}";
  document.head.appendChild(st);
 
  /* ---------- কার্ড ---------- */
@@ -59,7 +87,7 @@
  var card=document.createElement("div");card.className="card nw";card.id="nw";
  card.innerHTML='<div class="nwh"><span>আমাদের এখন</span><button class="nwm" aria-label="স্ট্যাটাস, আলো ও ফিলিং বদলাও">⋯</button></div>'+
   '<div class="nwg" id="nwg">'+col("nwM","তুমি")+'<div class="nwth" id="nwth"><svg viewBox="0 0 100 40" preserveAspectRatio="none"><path class="nwl0" d="M0 20 C25 6,75 34,100 20"/><path class="nwl1" d="M0 20 C25 6,75 34,100 20"/></svg></div>'+col("nwP","—")+'</div>'+
-  '<div class="nwtray" id="nwtr" role="group" aria-label="এখন কেমন লাগছে"></div><div class="nwhint" id="nwhint">'+HINT+'</div>';
+  '<div class="nwtray" id="nwtr" style="display:none"></div><div class="nwhint" id="nwhint"></div>';
  var hero=document.querySelector("#home .hero");hero.insertAdjacentElement("afterend",card);
  var $g=$("nwg"),$M=$("nwM"),$P=$("nwP"),oM=$M.querySelector(".nwo"),oP=$P.querySelector(".nwo"),tray=$("nwtr"),hint=$("nwhint");
 
@@ -74,7 +102,7 @@
  if($("mlc")){var mh=document.createElement("div");mh.className="hint";mh.textContent="বাধ্যতামূলক নয়, যেকোনো সময় বদলানো যাবে";$("nsB").appendChild(mh);$("nsB").appendChild($("mlc"));if($("mlx"))$("nsB").appendChild($("mlx"));if($("mln"))$("nsB").appendChild($("mln"))}
  if($("moods"))$("nsC").appendChild($("moods"));
  [$("qs"),$("ml"),fcard].forEach(function(e){if(e)e.style.display="none"});
- function openSh(){closeTray();bd.classList.add("on");sh.classList.add("on")}
+ function openSh(){bd.classList.add("on");sh.classList.add("on")}
  function closeSh(){bd.classList.remove("on");sh.classList.remove("on")}
  bd.onclick=closeSh;$("nsX").onclick=closeSh;card.querySelector(".nwm").onclick=openSh;
  $("nsPh").onclick=function(){var f=$("avFile");if(f)f.click()};
@@ -106,7 +134,7 @@
   $P.querySelector(".nwn").textContent=(typeof PW!=="undefined"&&PW&&PN[PW])?PN[PW]:"—";
   fillCol($M,S.m,true);fillCol($P,S.p,false);
   $("nwth").classList.toggle("on",!!S.p.on);
-  [].forEach.call(tray.children,function(b,i){b.classList.toggle("on",S.m.mood===i)})}
+  }
 
  /* অ্যাপের আগের ডম থেকে ছবি ও অনলাইন অবস্থা নেওয়া */
  function pres(){
@@ -118,22 +146,9 @@
  ["avMe","avPt","dotPt","stPt"].forEach(function(id){var e=$(id);if(e)new MutationObserver(pres).observe(e,{childList:true,subtree:true,attributes:true,characterData:true})});
  pres();setInterval(render,30000);
 
- /* ---------- ফিলিং ট্রে ---------- */
- tray.innerHTML=MO.map(function(m,i){return '<button style="--i:'+i+'" data-i="'+i+'" aria-label="'+m+'">'+emo(i)+'</button>'}).join("");
- function openTray(){var c=card.getBoundingClientRect(),a=oM.getBoundingClientRect();tray.style.top=(a.bottom-c.top+8)+"px";tray.classList.remove("on");void tray.offsetWidth;tray.classList.add("on");render()}
- function closeTray(){tray.classList.remove("on")}
- tray.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;var i=+b.getAttribute("data-i"),chip=$("moods")&&$("moods").children[i];
-  if(chip)chip.click();S.m.mood=i;render();closeTray();say(MO[i]);if(navigator.vibrate)navigator.vibrate(10)});
- document.addEventListener("click",function(e){if(!tray.contains(e.target)&&!oM.contains(e.target))closeTray()});
-
- /* আমার ছবি: ট্যাপ = ট্রে, চেপে ধরা = শিট */
- var lt=0,lp=false,px=0,py=0;
- oM.addEventListener("pointerdown",function(e){lp=false;px=e.clientX;py=e.clientY;lt=setTimeout(function(){lp=true;openSh();if(navigator.vibrate)navigator.vibrate(15)},480)});
- oM.addEventListener("pointermove",function(e){if(Math.abs(e.clientX-px)+Math.abs(e.clientY-py)>10)clearTimeout(lt)});
- ["pointerup","pointerleave","pointercancel"].forEach(function(v){oM.addEventListener(v,function(){clearTimeout(lt)})});
- oM.addEventListener("click",function(){if(lp){lp=false;return}tray.classList.contains("on")?closeTray():openTray()});
- oM.addEventListener("contextmenu",function(e){e.preventDefault()});
- oM.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();oM.click()}});
+ function closeTray(){}
+ /* আমার ছবি শুধু দেখানোর জন্য: বাছাই সব ⋯ শিটের ভেতরে */
+ oM.removeAttribute("role");oM.removeAttribute("tabindex");
 
  /* ---------- হৃদয় ওড়া ---------- */
  function pulse(o){o.classList.remove("pl");void o.offsetWidth;o.classList.add("pl");setTimeout(function(){o.classList.remove("pl")},950);
@@ -162,14 +177,40 @@
   DB.doc("live/"+WHO).set({ping:n},{merge:true}).then(function(){say("💗 "+PN[PW]+"কে জানানো হয়েছে");if(typeof logEv==="function")logEv("তোমাকে ভাবছে 💞","home")}).catch(function(e){say("সমস্যা: "+e.code)})});
  oP.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();oP.click()}});
 
+ /* ---------- "ভাবছে" লেবেল: একবার দেখলে আর আসে না, নতুন পাঠালে আবার ---------- */
+ var tk=document.createElement("div");tk.className="nwtk";tk.setAttribute("role","status");$M.appendChild(tk);
+ var tkT=0,tkH=0,pend=0;
+ function sKey(){return "nw_ps_"+(typeof WHO!=="undefined"?WHO:"")}
+ function sGet(){try{return +localStorage.getItem(sKey())||0}catch(e){return 0}}
+ function sSet(v){try{localStorage.setItem(sKey(),String(v))}catch(e){}}
+ function hideTk(){clearTimeout(tkT);if(!tk.classList.contains("on"))return;tk.classList.remove("on");tk.classList.add("out");$g.classList.remove("tk");clearTimeout(tkH);tkH=setTimeout(function(){tk.className="nwtk";tk.innerHTML=""},400)}
+ function showTk(ts){
+  var home=$("home");
+  if(document.hidden||(home&&!home.classList.contains("on"))){pend=Math.max(pend,ts);return}
+  if(ts<=sGet())return;
+  sSet(ts);pend=0;
+  var nm=(typeof PN!=="undefined"&&typeof PW!=="undefined"&&PN[PW])?PN[PW]:"ও";
+  clearTimeout(tkH);tk.className="nwtk";tk.innerHTML='<b class="nwtkh">💗</b><span class="nwtkt"></span>';tk.lastChild.textContent=nm+" তোমাকে ভাবছে";
+  $g.classList.add("tk");void tk.offsetWidth;tk.classList.add("on");
+  clearTimeout(tkT);tkT=setTimeout(hideTk,12000)}
+ tk.addEventListener("click",hideTk);
+ document.addEventListener("visibilitychange",function(){if(document.hidden)hideTk();else if(pend){var v=pend;setTimeout(function(){showTk(v)},500)}});
+ if($("home"))new MutationObserver(function(){if(pend&&$("home").classList.contains("on")){var v=pend;setTimeout(function(){showTk(v)},400)}}).observe($("home"),{attributes:true,attributeFilter:["class"]});
+
  /* ---------- ডেটা (আগের মতোই একই ডকুমেন্ট) ---------- */
  var _s=start;
  start=function(){var was=ran;ran=true;_s();if(was)return;
   function on(path,fn){DB.doc(path).onSnapshot(function(s){fn(s.exists?s.data():null);render()},function(){})}
   on("live/"+WHO,function(d){S.m.mood=d&&d.mood!=null?d.mood:null});
   on("live/"+PW,function(d){S.p.mood=d&&d.mood!=null?d.mood:null;
-   if(d&&d.ping){if(!firstSnap&&d.ping>lastPing)fly("in");lastPing=d.ping}firstSnap=false});
+   if(d&&d.ping){
+    if(!firstSnap&&d.ping>lastPing){fly("in");(function(t){setTimeout(function(){showTk(t)},RM?0:1050)})(d.ping)}
+    else if(firstSnap&&d.ping>sGet()){fly("in");(function(t){setTimeout(function(){showTk(t)},RM?300:1250)})(d.ping)}
+    lastPing=d.ping}firstSnap=false});
   on("meta/status_"+WHO,function(d){S.m.st=d});on("meta/status_"+PW,function(d){S.p.st=d});
   on("meta/light_"+WHO,function(d){S.m.li=d});on("meta/light_"+PW,function(d){S.p.li=d})};
  render();
+ /* ম্যাপ কার্ড (location.js) পরে বসে, তাই সব স্ক্রিপ্ট লোড হলে "আমাদের এখন" হিরোর ঠিক নিচে (ম্যাপের উপরে) আনা */
+ function top(){if(hero&&card.previousElementSibling!==hero)hero.insertAdjacentElement("afterend",card)}
+ top();window.addEventListener("load",function(){top();setTimeout(top,600);setTimeout(top,2500)});
 })();
