@@ -8,7 +8,7 @@
  function $(i){return document.getElementById(i)}
  function b2(n){return String(n).replace(/\d/g,function(d){return"০১২৩৪৫৬৭৮৯"[d]})}
  var HOME={sagor:{lat:24.376448,lon:88.639428,nm:"সাগর"},shima:{lat:24.176921,lon:89.591369,nm:"শিমা"}};
- var UNI={sagor:{rx:"Rajshahi University|University of Rajshahi|রাজশাহী বিশ্ববিদ্যালয়",nm:"রাজশাহী বিশ্ববিদ্যালয়"},shima:{rx:"Rabindra|রবীন্দ্র",nm:"রবীন্দ্র বিশ্ববিদ্যালয়, বাংলাদেশ"}};
+ var UNI={sagor:{rx:"Rajshahi University|University of Rajshahi|রাজশাহী বিশ্ববিদ্যালয়",nm:"রাজশাহী বিশ্ববিদ্যালয়"},shima:{rx:"Rabindra|রবীন্দ্র",nm:"রবীন্দ্র বিশ্ববিদ্যালয়, বাংলাদেশ",lat:24.1750918,lon:89.5933476,r:330}};
  var R=1500,RADS=[[400,"৪০০ মি"],[800,"৮০০ মি"],[1400,"১.৪ কিমি"]],TTL=45*864e5;
  var reduce=window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches;
 
@@ -32,8 +32,21 @@
   function cen(a){var x=0,y=0,n=a.length/2;for(var i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1]}return[+(x/n).toFixed(1),+(y/n).toFixed(1)]}
   function nm(t){return t["name:bn"]||t.name||""}
   function addPoi(x,y,t){var k=poiK(t),n=nm(t);if(k&&n&&M.poi.length<160)M.poi.push([x,y,k[0],n,k[1]])}
+  function same(p,q){return p.lat===q.lat&&p.lon===q.lon}
+  function stitch(ws){var rings=[],used=[],i,j;
+   for(i=0;i<ws.length;i++){if(used[i])continue;used[i]=1;var cur=ws[i].slice(),grew=true;
+    while(grew&&!same(cur[0],cur[cur.length-1])){grew=false;
+     for(j=0;j<ws.length;j++){if(used[j])continue;var w=ws[j],e=cur[cur.length-1];
+      if(same(w[0],e))cur=cur.concat(w.slice(1));else if(same(w[w.length-1],e))cur=cur.concat(w.slice().reverse().slice(1));else continue;
+      used[j]=1;grew=true;break}}
+    if(cur.length>3)rings.push(cur)}
+   return rings}
   (js.elements||[]).forEach(function(e){
    var t=e.tags||{};
+   if(e.type==="relation"){
+    if(/^(university|college)$/.test(t.amenity||"")||t.landuse==="education"){
+     stitch((e.members||[]).filter(function(m){return m.role!=="inner"&&m.geometry&&m.geometry.length>1}).map(function(m){return m.geometry})).forEach(function(g){var a=pts(g);M.camp.push({n:nm(t),c:cen(a),p:a})})}
+    return}
    if(e.type==="node"){if(e.lat!=null)addPoi(+((e.lon-lon0)*kx).toFixed(1),+((lat0-e.lat)*ky).toFixed(1),t);return}
    if(!e.geometry){if(e.center&&/^(university|college)$/.test(t.amenity||""))M.uni.push([e.center.lat,e.center.lon,nm(t)||t.name||"",(t.name||"")+" "+(t["name:en"]||"")]);return}
    var g=e.geometry,a=pts(g),cl=closed(g);
@@ -42,6 +55,7 @@
    if(t.waterway){M.wl.push(a);return}
    if(t.natural==="water"||t.water){(cl?M.wat:M.wl).push(a);return}
    if(/^(university|college)$/.test(t.amenity||"")&&cl){M.camp.push({n:nm(t),c:cen(a),p:a});return}
+   if(cl&&t.landuse==="education"){M.camp.push({n:nm(t),c:cen(a),p:a});return}
    if(t.railway){M.rail.push(a);return}
    if(cl&&(t.landuse||t.leisure||t.natural)){M.grn.push(a);return}
    if(cl&&t.amenity&&poiK(t)){var c3=cen(a);addPoi(c3[0],c3[1],t)}
@@ -52,7 +66,7 @@
   return '[out:json][timeout:40][bbox:'+bb+'];('+
    'way["highway"]["highway"!~"proposed|construction|raceway|bus_guideway"];way["building"];way["waterway"~"^(river|stream|canal|drain)$"];way["natural"="water"];way["water"];'+
    'way["landuse"~"^(grass|forest|farmland|meadow|recreation_ground|cemetery|village_green|orchard|allotments)$"];way["leisure"~"^(park|pitch|garden|playground|stadium|sports_centre)$"];way["natural"~"^(wood|scrub|grassland|wetland)$"];'+
-   'way["amenity"~"^(university|college|school|hospital|marketplace|library)$"];way["railway"~"^(rail|light_rail)$"];'+
+   'way["amenity"~"^(university|college|school|hospital|marketplace|library)$"];relation["amenity"~"^(university|college)$"];way["landuse"="education"];relation["landuse"="education"];way["railway"~"^(rail|light_rail)$"];'+
    'node["name"]["amenity"];node["name"]["railway"~"station|halt"];node["name"]["tourism"];node["name"]["shop"];'+
    ');out geom qt;(nwr["amenity"~"^(university|college)$"]["name"];);out center tags;'}
  //CORE-END
@@ -64,10 +78,19 @@
  var EP=["https://overpass-api.de/api/interpreter","https://overpass.kumi.systems/api/interpreter"];
  function post(q,i){i=i||0;return fetch(EP[i],{method:"POST",body:"data="+encodeURIComponent(q),headers:{"Content-Type":"application/x-www-form-urlencoded"}}).then(function(r){if(!r.ok)throw new Error("http "+r.status);return r.json()}).catch(function(e){if(i+1<EP.length)return post(q,i+1);throw e})}
  var MEM={};
- function load(lat,lon){var key="h2:"+lat.toFixed(4)+","+lon.toFixed(4);if(MEM[key])return Promise.resolve(MEM[key]);
+ function load(lat,lon){var key="h3:"+lat.toFixed(4)+","+lon.toFixed(4);if(MEM[key])return Promise.resolve(MEM[key]);
   return cget(key).then(function(v){if(v&&v.m&&Date.now()-v.t<TTL){MEM[key]=v.m;return v.m}
    return post(query(lat,lon)).then(function(js){var m=build(js,lat,lon);MEM[key]=m;cput(key,{t:Date.now(),m:m});return m})})}
  var UC={};
+ /* OSM-এ ক্যাম্পাসের আকার (way/relation) না মিললে ভার্সিটির পিনের চারপাশে সোনালি বৃত্তাকার এলাকা আঁকা হয়, যাতে ক্যাম্পাস সবসময় দেখা যায় */
+ function ensureCamp(M,w){
+  var u=UNI[w],re=new RegExp(u.rx,"i");
+  M.camp=M.camp.filter(function(c){return !c.fake});
+  if(M.camp.some(function(c){return re.test(c.n||"")}))return;
+  var c=u.lat?{lat:u.lat,lon:u.lon}:UC[w];if(!c)return;
+  var p=xyOf(M,c.lat,c.lon),r=u.r||300,a=[];
+  for(var i=0;i<48;i++){var th=i/48*6.2832;a.push(+(p[0]+Math.cos(th)*r*1.15).toFixed(1),+(p[1]+Math.sin(th)*r*.85).toFixed(1))}
+  M.camp.push({n:u.nm,c:[p[0],p[1]],p:a,fake:1})}
  function resolveUni(w){if(UC[w])return Promise.resolve(UC[w]);var re=new RegExp(UNI[w].rx,"i"),h=HOME[w];
   return cget("u2:"+w).then(function(v){if(v&&v.u&&Date.now()-v.t<TTL){UC[w]=v.u;return v.u}
    return load(h.lat,h.lon).then(function(M){var f=M.uni.filter(function(u){return re.test(u[3]||u[2])})[0];if(f)return {lat:f[0],lon:f[1]};
@@ -199,7 +222,7 @@
   var cen=mode==="home"?Promise.resolve({lat:h.lat,lon:h.lon}):resolveUni(who);
   cen.then(function(c){
    if(id!==loadId)return;if(!c){setStatus("ভার্সিটির জায়গা খুঁজে পাওয়া যায়নি");return}
-   return load(c.lat,c.lon).then(function(M){if(id!==loadId)return;
+   return load(c.lat,c.lon).then(function(M){if(id!==loadId)return;ensureCamp(M,who);
     var pins=[],hp=xyOf(M,h.lat,h.lon);pins.push({k:"home",x:hp[0],y:hp[1],n:h.nm,av:avOf(who)});
     var u=UC[who];if(u){var up=xyOf(M,u.lat,u.lon);pins.push({k:"uni",x:up[0],y:up[1],n:UNI[who].nm})}
     D={M:M,P:mkPaths(M),pins:pins};setStatus("");
