@@ -14,8 +14,8 @@
  var SPOT={nw:"#nw",hold:"#hp",loc:"#loccard",night:"#nhb",note:"#nbl",voice:"#vrec",q:"#dq"};
  var SUBTAB={puzzle:"games",story:"games",xo:"games",music:"games",match:"games",memg:"games",quiz:"games",
   bottle:"mem",lantern:"mem",diary:"mem",album:"mem",journey:"mem",bd:"mem",letters:"mem",
-  nw:"home",hold:"home",loc:"home",night:"home",note:"home",voice:"home",q:"home"};
- var INFER=[[/ভাবছে/,"nw"],[/ছুঁয়ে আছে|আঙুলে/,"hold"],[/স্ট্যাটাস|মুড|প্রোফাইল ছবি/,"nw"],[/লোকেশন/,"loc"],[/শুভরাত্রি/,"night"],
+  hot:"td",nw:"home",hold:"home",loc:"home",night:"home",note:"home",voice:"home",q:"home"};
+ var INFER=[[/ভাবছে/,"nw"],[/তপ্ত/,"hot"],[/ছুঁয়ে আছে|আঙুলে/,"hold"],[/স্ট্যাটাস|মুড|প্রোফাইল ছবি/,"nw"],[/লোকেশন/,"loc"],[/শুভরাত্রি/,"night"],
   [/বোতলের চিঠি/,"bottle"],[/ফানুস/,"lantern"],[/ডায়েরি/,"diary"],[/অ্যালবাম/,"album"],[/যাত্রা/,"journey"],[/ঘোরা জেলা/,"bd"],
   [/পাজল/,"puzzle"],[/গল্প/,"story"],[/X-O/,"xo"],[/গান/,"music"],[/মিল খোঁজা/,"match"],[/অনুমান/,"memg"],[/কুইজ/,"quiz"],
   [/চিঠি/,"letters"],[/নোট/,"note"],[/ভয়েস/,"voice"],[/প্রশ্নের উত্তর/,"q"]];
@@ -39,6 +39,7 @@
   var cx=$("chx");if($("chatov")&&$("chatov").style.display==="flex"&&cx)cx.click();
   var nb=document.querySelector('nav button[data-t="'+tab+'"]');if(nb)nb.click();
   setTimeout(function(){
+   if(sub==="hot"){if(window.HOT)HOT.open();return}
    if(sub==="letters"){var l=$("ltb");if(l)l.click();return}
    if(CHIP[sub]){chip(CHIP[sub][0],CHIP[sub][1]);window.scrollTo(0,0);return}
    if(SPOT[sub])spot(SPOT[sub]);else window.scrollTo(0,0)},tab==="home"?180:240)};
