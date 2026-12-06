@@ -73,7 +73,7 @@ rc();
 function pad(n){return n<10?"0"+n:""+n}
 var TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 function fd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"})}
-function panels(p,n,i){for(var j=0;j<n;j++)$(p+j).classList.toggle("on",j===i)}
+function panels(p,n,i){for(var j=0;j<n;j++){var e=$(p+j);if(e)e.classList.toggle("on",j===i)}}
 function shuf(a){return a.sort(function(){return Math.random()-.5})}
 chips("gm",["🎨 লাইভ আঁকি"],function(i){$("g3").classList.add("on")},0);
 chips("mm",["🕰️ টাইমলাইন","🔐 গোপন ডায়েরি","📝 বাকেট লিস্ট"],function(i){panels("m",3,i)},0);
@@ -658,22 +658,20 @@ start=function(){
  };
 })();
 
-/* ===== স্পিন হুইল ও পেনাল্টি শুটআউট ===== */
+/* ===== স্পিন হুইল ===== */
 (function(){
  function ev(t){if(DB&&WHO)DB.collection("events").add({from:WHO,text:t,tab:"games",sub:"",t:Date.now()}).catch(function(){})}
  var gm=$("gm"),gsec=$("games");
  var wp=document.createElement("div");wp.className="panel card";wp.id="g5";
  wp.innerHTML='<div class="chips" id="wtabs"></div><div class="wwrap"><div class="wptr"></div><canvas id="wcv" width="640" height="640"></canvas></div><div class="wres" id="wres"></div><button id="wsp">🎡 ঘোরাও</button><div class="serif" style="font-size:1.1rem;margin:16px 0 6px">⏱️ শেষ ২৪ ঘণ্টা</div><div id="whist"></div><details style="margin-top:12px"><summary>✏️ চাকার ঘর সাজাও</summary><textarea id="wed" rows="7" placeholder="প্রতি লাইনে একটা, ২ থেকে ১২টা"></textarea><button class="ghost" id="wsv">সেভ করো</button><p class="note" id="wnn"></p></details>';
- var pn=document.createElement("div");pn.className="panel card";pn.id="g6";
- pn.innerHTML='<div class="score" id="pscore">⚽</div><p class="note" id="pstat"></p><div class="goal" id="pgoal"></div><p class="wres" id="plast" style="min-height:2em"></p><button class="ghost" id="prst">নতুন ম্যাচ</button><p class="hint" style="text-align:center">৫ রাউন্ড করে, পালা করে শট। দুজন একই সময়ে না থাকলেও চলবে।</p>';
- gsec.appendChild(wp);gsec.appendChild(pn);
+ gsec.appendChild(wp);
 
- var wc=document.createElement("button"),pc=document.createElement("button");
- wc.className=pc.className="chip";wc.textContent="🎡 চাকা";pc.textContent="⚽ পেনাল্টি";
- gm.appendChild(wc);gm.appendChild(pc);
- function showG(i){[].forEach.call(gm.children,function(x){x.classList.toggle("on",x===(i===5?wc:pc))});panels("g",5,-1);$("g5").classList.toggle("on",i===5);$("g6").classList.toggle("on",i===6)}
- wc.onclick=function(){showG(5)};pc.onclick=function(){showG(6)};
- [].forEach.call(gm.children,function(b){if(b!==wc&&b!==pc)b.addEventListener("click",function(){$("g5").classList.remove("on");$("g6").classList.remove("on")})});
+ var wc=document.createElement("button");
+ wc.className="chip";wc.textContent="🎡 চাকা";
+ gm.appendChild(wc);
+ function showG(i){[].forEach.call(gm.children,function(x){x.classList.toggle("on",x===wc)});panels("g",5,-1);$("g5").classList.toggle("on",i===5)}
+ wc.onclick=function(){showG(5)};
+ [].forEach.call(gm.children,function(b){if(b!==wc)b.addEventListener("click",function(){$("g5").classList.remove("on")})});
 
  /* চাকা */
  var WD=["৫ মিনিট জড়িয়ে ধরা 🤗","কপালে আলতো চুমু 😘","কানে ফিসফিস করে কিছু বলা","পিঠে ম্যাসাজ 💆","চোখ বেঁধে অনুমান 🙈","ধীরে ধীরে নাচ 💃"];
@@ -712,27 +710,6 @@ start=function(){
   if(it.length<2){$("wnn").textContent="কমপক্ষে ২টা ঘর লাগবে।";return}
   DB.doc("meta/wheel_"+key()).set({items:it},{merge:true}).then(function(){$("wnn").textContent="সেভ হয়েছে ✓"}).catch(function(e){$("wnn").textContent="সমস্যা: "+e.code})};
 
- /* পেনাল্টি */
- var PD=["⬅️ বাঁ","⬆️ মাঝ","➡️ ডান"],ps=null,lastPT=null,resolving=-1;
- function pdef(){return {n:0,score:{sagor:0,shima:0},picks:{}}}
- function prender(){
-  var s=ps||pdef(),n=s.n||0,sc=s.score||{},pk=s.picks||{},k=n%2===0?"sagor":"shima",o=k==="sagor"?"shima":"sagor",g=$("pgoal");
-  $("pscore").textContent=PN.sagor+" "+bn(sc.sagor||0)+" - "+bn(sc.shima||0)+" "+PN.shima;
-  g.innerHTML="";
-  if(n>=10){var a=sc.sagor||0,b=sc.shima||0;$("pstat").textContent=a===b?"ম্যাচ ড্র! 🤝":"🏆 "+(a>b?PN.sagor:PN.shima)+" জিতেছে!";g.style.display="none"}
-  else{
-   g.style.display="grid";var me=WHO===k,mine=pk[WHO];
-   $("pstat").textContent="শট "+bn(n+1)+"/"+bn(10)+": "+(me?"তুমি শট নাও ⚽":"তুমি গোলকিপার 🧤 (শট নেবে "+PN[k]+")")+(mine!=null?", তোমার চাল দেওয়া হয়েছে, অপেক্ষা করো...":"");
-   PD.forEach(function(t,i){var b=document.createElement("button");b.textContent=t;if(mine===i)b.className="pk";b.disabled=mine!=null;
-    b.onclick=function(){var o2={};o2[WHO]=i;DB.doc("meta/pen").set({picks:o2},{merge:true}).then(function(){ev("পেনাল্টিতে চাল দিয়েছে ⚽")}).catch(function(e){$("pstat").textContent="সমস্যা: "+e.code})};g.appendChild(b)});
-   if(WHO===k&&pk[k]!=null&&pk[o]!=null&&resolving!==n){
-    resolving=n;var goal=pk[k]!==pk[o],u={n:n+1,picks:firebase.firestore.FieldValue.delete(),last:{k:k,shot:pk[k],keep:pk[o],goal:goal,t:Date.now()}};
-    u["score."+k]=(sc[k]||0)+(goal?1:0);DB.doc("meta/pen").update(u).catch(function(e){resolving=-1;$("pstat").textContent="সমস্যা: "+e.code})}
-  }
-  var l=s.last;if(l){$("plast").textContent=(l.goal?"⚽ গোল! ":"🧤 সেভ! ")+PN[l.k]+" "+PD[l.shot]+" মেরেছিল, কিপার "+PD[l.keep]+" ঝাঁপ দিয়েছিল";
-   if(lastPT!==null&&l.t>lastPT&&l.goal)burst();lastPT=l.t}else $("plast").textContent="";
- }
- $("prst").onclick=function(){if(DB)DB.doc("meta/pen").set({n:0,score:{sagor:0,shima:0},picks:{},last:null}).then(function(){resolving=-1;lastPT=null})};
 
  var s5=false,_st5=start;
  start=function(){
@@ -747,9 +724,7 @@ start=function(){
     if(first){seenT[k]=l?l.t:0;first=false;return}
     if(l&&l.t>(seenT[k]||0)){seenT[k]=l.t;if(l.by!==WHO){if(k===key()&&$("g5").classList.contains("on")&&!spin)anim(l.idx,l.text);else notify(PN[PW]+" "+(k===WHO?"তোমার":PN[k]+"র")+" চাকা ঘুরিয়েছে 🎡")}}
    })});
-  DB.doc("meta/pen").onSnapshot(function(s){ps=s.exists?s.data():null;prender()});
  };
- prender();
 })();
 
 /* ===== মিলনের দৌড় (সাগর + শিমা বনাম ব্লকার বট) ===== */
@@ -831,7 +806,7 @@ start=function(){
  gsec.appendChild(pn);
 
  var c7=document.createElement("button");c7.className="chip";c7.textContent="💞 মিলনের দৌড়";gm.appendChild(c7);
- c7.onclick=function(){[].forEach.call(gm.children,function(x){x.classList.toggle("on",x===c7)});panels("g",5,-1);$("g5").classList.remove("on");$("g6").classList.remove("on");pn.classList.add("on")};
+ c7.onclick=function(){[].forEach.call(gm.children,function(x){x.classList.toggle("on",x===c7)});panels("g",5,-1);$("g5").classList.remove("on");pn.classList.add("on")};
  [].forEach.call(gm.children,function(b){if(b!==c7)b.addEventListener("click",function(){pn.classList.remove("on")})});
  chips("cnb",["৩ জন ব্লকার","৪ জন ব্লকার"],function(i){nbSel=3+i},0);
  chips("clv",["সহজ","মাঝারি","কঠিন"],function(i){lvSel=i},1);
