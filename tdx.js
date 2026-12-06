@@ -147,7 +147,7 @@
   .catch(function(e){$("tdOk").disabled=false;$("tdPass").disabled=false;var n=document.querySelector(".tdnt");if(n)n.textContent="পাঠানো যায়নি: "+(e&&e.code||"")})}
 
  /* ---------- পালা ---------- */
- function all(){return TDX.sent().concat(TDX.recv()).sort(function(a,b){return b.x.t-a.x.t})}
+ function all(){return TDX.sent().concat(TDX.recv()).filter(function(o){return !(o.x.del&&o.x.del[WHO])}).sort(function(a,b){return b.x.t-a.x.t})}
  function turn(){
   var a=all(),L=a[0],t=$("tdturn");if(!t||busy)return;var s;
   if(!L)s="শুরু করো, তোমার পালা ✨";
@@ -164,10 +164,40 @@
 
  /* ---------- ঝুলি ---------- */
  function fav(o){return !!(o.x.fav&&(o.x.fav[WHO]||o.x.fav[PW]))}
+ /* ---------- বাছাই ও ডিলিট (কার্ড চেপে ধরলে শুরু) ---------- */
+ var selSet={},pressT=0,lpFired=false,confirmT=0,shownIds=[];
+ var st2=document.createElement("style");
+ st2.textContent="#tdselbar{display:none;position:sticky;top:6px;z-index:8;align-items:center;gap:8px;flex-wrap:wrap;background:var(--glass);border:1.5px solid var(--rose);border-radius:16px;padding:8px 10px;margin-top:9px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}"+
+  "#tdselbar span{flex:1;font-weight:600;font-size:.9rem;min-width:90px}#tdselbar button{width:auto;padding:7px 12px;font-size:.84rem;margin:0}"+
+  ".tdj{position:relative;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.tdj.sel{outline:3px solid var(--rose);outline-offset:-3px;border-radius:16px}"+
+  ".tdselm .tdj:before{content:'';position:absolute;top:6px;left:8px;z-index:5;width:22px;height:22px;border-radius:50%;border:2px solid var(--rose);background:var(--glass);box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:.8rem;line-height:1;color:#fff}"+
+  ".tdselm .tdj.sel:before{content:'✓';background:var(--rose)}";
+ document.head.appendChild(st2);
+ function ensureBar(){var l=$("tdjar"),b=$("tdselbar");if(b)return b;
+  var h=document.createElement("p");h.className="hint";h.style.cssText="text-align:center;margin:8px 0 0;font-size:.76rem";h.textContent="💡 কার্ড চেপে ধরলে বাছাই শুরু হয়, তারপর যতগুলো ইচ্ছা বেছে একসাথে ডিলিট করা যায়।";
+  l.parentNode.insertBefore(h,l);b=document.createElement("div");b.id="tdselbar";l.parentNode.insertBefore(b,l);return b}
+ function syncSel(){var l=$("tdjar"),b=ensureBar(),ids=Object.keys(selSet),n=ids.length;
+  l.classList.toggle("tdselm",n>0);
+  [].forEach.call(l.children,function(c){var id=c.getAttribute&&c.getAttribute("data-id");if(id)c.classList.toggle("sel",!!selSet[id])});
+  if(!n){b.style.display="none";return}
+  b.style.display="flex";b.innerHTML="";
+  var sp=document.createElement("span");sp.textContent="✓ "+bn(n)+" টা বাছা";b.appendChild(sp);
+  var a1=document.createElement("button");a1.className="ghost";a1.textContent="সব বাছো";a1.onclick=function(){shownIds.forEach(function(id){selSet[id]=1});syncSel()};b.appendChild(a1);
+  var dl=document.createElement("button");dl.textContent=confirmT?"নিশ্চিত? আবার চাপো":"🗑️ ডিলিট";
+  dl.onclick=function(){if(!confirmT){confirmT=setTimeout(function(){confirmT=0;syncSel()},4000);syncSel();return}clearTimeout(confirmT);confirmT=0;doDelete()};b.appendChild(dl);
+  var x=document.createElement("button");x.className="ghost";x.textContent="✕";x.setAttribute("aria-label","বাতিল");x.onclick=function(){selSet={};clearTimeout(confirmT);confirmT=0;syncSel()};b.appendChild(x)}
+ function tellSel(t){if(typeof toast==="function")toast(t)}
+ function doDelete(){var ids=Object.keys(selSet).slice(0,400);if(!ids.length)return;var col=DB.collection("dares"),b=DB.batch();
+  ids.forEach(function(id){b.delete(col.doc(id))});
+  b.commit().then(function(){selSet={};syncSel();tellSel("কার্ড ডিলিট হয়েছে 🗑️")}).catch(function(){
+   /* ডিলিটের অনুমতি না থাকলে শুধু নিজের দিক থেকে লুকিয়ে ফেলা */
+   var b2=DB.batch();ids.forEach(function(id){var u={};u["del."+WHO]=true;b2.update(col.doc(id),u)});
+   b2.commit().then(function(){selSet={};syncSel();jar();tellSel("শুধু তোমার দিক থেকে সরানো হলো 🗑️")}).catch(function(e){tellSel("ডিলিট হয়নি: "+(e&&e.code||""))})})}
+ function tog(id){if(selSet[id])delete selSet[id];else selSet[id]=1;syncSel()}
  function jar(){
   var l=$("tdjar");l.innerHTML="";
-  var a=all().filter(function(o){return !jarFav||fav(o)}).slice(0,40);
-  if(!a.length){l.innerHTML='<p class="tdemp">'+(jarFav?"এখনো কোনো প্রিয় কার্ড নেই। কার্ড উল্টে ❤️ চাপো।":"এখনো কোনো কার্ড নেই। ডেক থেকে একটা তোলো 🎴")+'</p>';return}
+  var a=all().filter(function(o){return !jarFav||fav(o)}).slice(0,200);shownIds=a.map(function(o){return o.id});Object.keys(selSet).forEach(function(id){if(shownIds.indexOf(id)<0)delete selSet[id]});
+  if(!a.length){l.innerHTML='<p class="tdemp">'+(jarFav?"এখনো কোনো প্রিয় কার্ড নেই। কার্ড উল্টে ❤️ চাপো।":"এখনো কোনো কার্ড নেই। ডেক থেকে একটা তোলো 🎴")+'</p>';syncSel();return}
   a.forEach(function(o){
    var x=o.x,k=x.kind,d=document.createElement("div");d.className="tdj k-"+k;
    var ans=x.pass?"🌸 পাস দিয়েছে":x.ans?x.ans:x.done?"✓ করে ফেলেছে":"এখনো উত্তর আসেনি…";
@@ -176,9 +206,14 @@
    var ps=d.querySelectorAll("p"),sm=d.querySelectorAll("small");
    ps[0].textContent=x.text;sm[0].textContent=nmOf(x.from)+" → "+nmOf(x.for)+" · "+tm(x.t);
    ps[1].textContent=ans;sm[1].textContent=by;
-   d.onclick=function(){d.classList.toggle("on")};
-   d.querySelector(".fv").onclick=function(ev){ev.stopPropagation();var u={};u["fav."+WHO]=!(x.fav&&x.fav[WHO]);DB.collection("dares").doc(o.id).update(u).catch(function(){})};
-   l.appendChild(d)})}
+   d.setAttribute("data-id",o.id);
+   d.addEventListener("pointerdown",function(e){lpFired=false;d._p=[e.clientX,e.clientY];clearTimeout(pressT);pressT=setTimeout(function(){lpFired=true;selSet[o.id]=1;try{if(navigator.vibrate)navigator.vibrate(30)}catch(x){}syncSel()},480)});
+   d.addEventListener("pointermove",function(e){if(d._p&&Math.hypot(e.clientX-d._p[0],e.clientY-d._p[1])>10)clearTimeout(pressT)});
+   ["pointerup","pointercancel","pointerleave"].forEach(function(ev){d.addEventListener(ev,function(){clearTimeout(pressT)})});
+   d.addEventListener("contextmenu",function(e){e.preventDefault()});
+   d.onclick=function(){if(lpFired){lpFired=false;return}if($("tdjar").classList.contains("tdselm")){tog(o.id);return}d.classList.toggle("on")};
+   d.querySelector(".fv").onclick=function(ev){ev.stopPropagation();if($("tdjar").classList.contains("tdselm")){tog(o.id);return}var u={};u["fav."+WHO]=!(x.fav&&x.fav[WHO]);DB.collection("dares").doc(o.id).update(u).catch(function(){})};
+   l.appendChild(d)});syncSel()}
  $("tjA").onclick=function(){jarFav=false;$("tjA").classList.add("on");$("tjF").classList.remove("on");jar()};
  $("tjF").onclick=function(){jarFav=true;$("tjF").classList.add("on");$("tjA").classList.remove("on");jar()};
 

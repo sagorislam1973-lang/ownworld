@@ -75,7 +75,7 @@ var TODAY=now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
 function fd(s){var p=s.split("-");return new Date(+p[0],+p[1]-1,+p[2]).toLocaleDateString("bn-BD",{day:"numeric",month:"long",year:"numeric"})}
 function panels(p,n,i){for(var j=0;j<n;j++)$(p+j).classList.toggle("on",j===i)}
 function shuf(a){return a.sort(function(){return Math.random()-.5})}
-chips("gm",["🧠 কুইজ","🃏 মেমরি","⭕ টিক-ট্যাক","🎨 লাইভ আঁকি","🤔 কোনটা?"],function(i){panels("g",5,i)},0);
+chips("gm",["🎨 লাইভ আঁকি"],function(i){$("g3").classList.add("on")},0);
 chips("mm",["🕰️ টাইমলাইন","🔐 গোপন ডায়েরি","📝 বাকেট লিস্ট"],function(i){panels("m",3,i)},0);
 
 var gw=load("gameWins",0);
@@ -89,36 +89,7 @@ $("sur").onclick=function(){var t=SUR[Math.floor(Math.random()*SUR.length)];burs
   .then(function(){$("surn").textContent=PN[PW]+"র কাছে সারপ্রাইজ টাস্ক পাঠানো হয়েছে 🎁"})
   .catch(function(e){$("surn").textContent="সমস্যা: "+e.code})};
 
-var QZ=[["আমার প্রিয় রং কী?",["গোলাপি","নীল","কালো","সাদা"]],["ছুটির দিনে আমার পছন্দ কী?",["ঘুম","ঘোরা","মুভি","আড্ডা"]],["আমার প্রিয় খাবার?",["বিরিয়ানি","চাইনিজ","ফুচকা","পিৎজা"]],["আমাকে সবচেয়ে বেশি কী রাগায়?",["দেরি","মিথ্যা","অবহেলা","চুপ থাকা"]],["ডেটে আমি কোথায় যেতে চাই?",["নদীর ধার","ক্যাফে","পার্ক","শহরের বাইরে"]]],qi=0;
-function rq(){var q=QZ[qi],o=$("qo");o.innerHTML="";
- if(!q){$("qq").textContent="কুইজ শেষ! 🎉";var b=document.createElement("button");b.className="ghost";b.textContent="আবার খেলো";b.onclick=function(){qi=0;rq()};o.appendChild(b);$("qn").textContent="এবার শিমাকে জিজ্ঞেস করো, ও কতগুলো মেলাতে পারে 😄";return}
- $("qq").textContent=bn(qi+1)+"/"+bn(QZ.length)+"  "+q[0];$("qn").textContent="নিজের উত্তরটা বেছে নাও";
- q[1].forEach(function(t){var c=document.createElement("button");c.className="chip";c.textContent=t;c.onclick=function(){qi++;rq()};o.appendChild(c)})}
-rq();
-
-var ME=["🌹","💌","🍫","💍","🧸","🌸"],mf=[],ml=false,mv=0,mc=[];
 function win(){gw++;save("gameWins",gw);rd();burst()}
-function mk(){mc=shuf(ME.concat(ME));mf=[];ml=false;mv=0;var g=$("mg");g.innerHTML="";$("mn").textContent="জোড়া মেলাও";
- mc.forEach(function(e,i){var b=document.createElement("button");b.className="cell";b.textContent="❔";
-  b.onclick=function(){if(ml||b.dataset.ok||mf.indexOf(i)>=0)return;b.textContent=e;mf.push(i);
-   if(mf.length===2){mv++;var a=mf[0],c=mf[1],A=g.children[a],C=g.children[c];
-    if(mc[a]===mc[c]){A.dataset.ok=1;C.dataset.ok=1;mf=[];if(g.querySelectorAll("[data-ok]").length===12){$("mn").textContent="জিতে গেছো! "+bn(mv)+" চালে 🎉";win()}}
-    else{ml=true;setTimeout(function(){A.textContent="❔";C.textContent="❔";mf=[];ml=false},700)}}};
-  g.appendChild(b)})}
-$("mr").onclick=mk;mk();
-
-var TM=["💗","🌸"],TLN=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]],tb,tt,tw;
-function tk(){tb=Array(9).fill("");tt=0;tw=false;var g=$("tg");g.innerHTML="";$("tn").textContent="💗 এর পালা";
- for(var i=0;i<9;i++)(function(i){var b=document.createElement("button");b.className="cell";b.onclick=function(){if(tw||tb[i])return;tb[i]=TM[tt];b.textContent=TM[tt];
-  var w=TLN.some(function(l){return tb[l[0]]&&tb[l[0]]===tb[l[1]]&&tb[l[0]]===tb[l[2]]});
-  if(w){tw=true;$("tn").textContent=TM[tt]+" জিতেছে! 🎉";win()}
-  else if(tb.every(Boolean)){tw=true;$("tn").textContent="ড্র! আবার খেলো 😄"}
-  else{tt=1-tt;$("tn").textContent=TM[tt]+" এর পালা"}};g.appendChild(b)})(i)}
-$("tr").onclick=tk;tk();
-
-var W=[["ভিডিও কলে সারারাত গল্প","একদিন সামনাসামনি দেখা"],["চিঠি লিখে ভালোবাসা জানানো","গান গেয়ে শোনানো"],["আমাকে সারপ্রাইজ দেওয়া","আমার সারপ্রাইজ পাওয়া"],["পাহাড়ে একসাথে ঘোরা","সমুদ্রের ধারে হাতে হাত রেখে হাঁটা"],["দুষ্টু মেসেজে সারাদিন খুনসুটি","ফিসফিস ভয়েসে একটা রাত"]],wi=-1;
-function nextW(){var n;do{n=Math.floor(Math.random()*W.length)}while(n===wi);wi=n;$("wa").textContent=W[n][0];$("wb").textContent=W[n][1]}
-$("wa").onclick=$("wb").onclick=function(){$("wnote").textContent="ভালো পছন্দ 💗 শিমাকে জিজ্ঞেস করো, ও কোনটা বেছে নিত!";setTimeout(nextW,800)};nextW();
 
 function fixTL(a){var ch=false;a.forEach(function(x){if(x.d==="2022-07-24"&&/প্রথম দেখা/.test(x.t)){x.d="2022-06-24";ch=true}});return ch}
 var TL2=load("tl",[{d:"2022-06-24",t:"প্রথম দেখা, রাবি পরীক্ষা দিতে এসে 💞"},{d:"2026-11-02",t:"শেষ দেখা 🥹"}]);
